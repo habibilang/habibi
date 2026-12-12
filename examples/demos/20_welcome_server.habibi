@@ -1,0 +1,7 @@
+Niyyah: "Open the door for exactly two guests and then go home"
+
+Bismillah
+    Say("Opening the majlis door on any free port...")
+    HabibiComeToPort(0, "Ahlan wa sahlan! Tea is on the way.", 2)
+    Say("Two guests served. Shukran, shutting the door.")
+Alhamdulillah

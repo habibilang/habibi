@@ -1,0 +1,24 @@
+[package]
+name = "habibi-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The habibi command: Habibi++ compiler"
+
+[dependencies]
+habibi-ast = { path = "../habibi-ast" }
+habibi-ler = { path = "../habibi-ler" }
+habibi-sem = { path = "../habibi-sem" }
+habibi-plugins = { path = "../habibi-plugins" }
+habibi-ir = { path = "../habibi-ir" }
+serde_json = "1"
+serde = "1"
+
+habibi-lower = { path = "../habibi-lower" }
+habibi-cranelift = { path = "../habibi-cranelift" }
+habibi-link = { path = "../habibi-link" }
+
+[[bin]]
+name = "habibi"
+path = "src/main.rs"

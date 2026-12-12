@@ -1,0 +1,1 @@
+const p=[];for(let i=0;i<300000;i++)p.push("word"+(i%1000));const t=p.join(" ");const b=t.split(" ");const c=new Map();for(const w of b)c.set(w,(c.get(w)||0)+1);console.log(t.length,b.length,c.size,c.get("word7"))

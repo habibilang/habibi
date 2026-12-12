@@ -1,0 +1,19 @@
+Niyyah: "Count words in a meeting transcript to prove it could have been an email"
+
+Bismillah
+    wallah transcript = "let us circle back to align on the synergy and circle back again to sync on the alignment"
+    wallah words = split(transcript, " ")
+    Say("Words spoken: ", len(words))
+
+    habibi circles = 0
+    habibi buzz = 0
+    YallaFor w in words {
+        IfHabibi w == "circle" { circles += 1 }
+        IfHabibi w == "synergy" || w == "align" || w == "sync" || w == "alignment" { buzz += 1 }
+    }
+    Say("Times someone said 'circle': ", circles)
+    Say("Corporate buzzwords: ", buzz)
+    IfHabibi has(transcript, "circle back") {
+        Say("Verdict: this meeting could have been an email.")
+    }
+Alhamdulillah

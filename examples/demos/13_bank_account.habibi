@@ -1,0 +1,27 @@
+Niyyah: "Handle money safely, with errors thrown at the right people"
+
+HabibiType Account {
+    owner: string
+    balance: int
+}
+
+HabibiFn withdraw(acc: Account, amount: int) {
+    IfHabibi amount > acc.balance {
+        YaAllah("Insufficient funds for " + acc.owner + ". Try asking family.")
+    }
+    acc.balance -= amount
+}
+
+Bismillah
+    habibi acc = Account(owner: "Tariq", balance: 100)
+    YallaFor amount in [30, 50, 40] {
+        Inshallah {
+            withdraw(acc, amount)
+            Say("Withdrew ", amount, ", left: ", acc.balance)
+        } Astaghfirullah (err) {
+            Say("Bank says: ", err)
+        }
+    }
+    TrustButVerify(acc.balance >= 0, "balance should never be negative")
+    Say("Final balance: ", acc.balance)
+Alhamdulillah

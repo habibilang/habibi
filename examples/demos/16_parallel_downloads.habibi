@@ -1,0 +1,15 @@
+Niyyah: "Download many things at once and pretend that was the plan"
+
+Sabr HabibiFn download(name: string, ms: int) -> string {
+    Relax(ms)
+    GiveBack name + " (" + ms + "ms)"
+}
+
+Bismillah
+    Say("Starting three downloads at the same time...")
+    habibi results = YallaYalla([download("cat-photos.zip", 300), download("node_modules", 900), download("resume.pdf", 100)])
+    YallaFor r in results {
+        Say("Finished: ", r)
+    }
+    Say("node_modules is still the heaviest object in the universe.")
+Alhamdulillah

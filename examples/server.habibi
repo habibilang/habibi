@@ -1,0 +1,7 @@
+Niyyah: "Invite one guest over for HTTP"
+
+Bismillah
+    // port 0 = any free port; serve exactly one request, then go home
+    HabibiComeToPort(0, "Ahlan! Shukran for visiting.", 1)
+    YallaSay("Guest left. Khalas.")
+Alhamdulillah

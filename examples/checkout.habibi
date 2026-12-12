@@ -1,0 +1,38 @@
+Niyyah: "Calculate checkout total before Friday evening without breaking prod"
+
+Bismillah
+
+wallah MAX_RETRIES = 3
+habibi storeOpen = Halal
+
+HabibiFn applyDiscount(amount: float) -> float {
+    habibi deal = BargainDown(amount)
+    ReturnHabibi deal
+}
+
+Inshallah {
+    habibi user: ?string = "Tariq"
+    YallaSay("Salam " + (user wallah) + "!")
+
+    habibi price = applyDiscount(49.99)
+
+    CheckHabibi (price > 40.0) {
+        YallaSay("Expensive taste habibi!")
+    } WaitHabibi (price == 0.0) {
+        YallaSay("Free?! Is this charity habibi?")
+    } KhalasThen {
+        YallaSay("Fair deal, Shukran!")
+    }
+
+    // Divide by zero? Use family connections.
+    habibi magic = 100 / 0 withWasta
+    YallaSay("Wasta result: " + magic)
+
+} Astaghfirullah (err) {
+    YallaSay("YaAllah! Something broke: " + err)
+} Alhamdulillah {
+    ChillHabibi(250)
+    YallaSay("Khalas, shutting down cleanly.")
+}
+
+Alhamdulillah

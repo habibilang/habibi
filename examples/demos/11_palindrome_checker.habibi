@@ -1,0 +1,21 @@
+Niyyah: "Check words that read the same in both directions, like a good apology"
+
+HabibiFn backwards(s: string) -> string {
+    habibi out = ""
+    habibi i = len(s) - 1
+    SabrWhile i >= 0 {
+        out = out + slice(s, i, i + 1)
+        i -= 1
+    }
+    GiveBack out
+}
+
+Bismillah
+    YallaFor w in ["level", "habibi", "radar", "inshallah", "noon", "kayak"] {
+        IfHabibi whisper(w) == backwards(whisper(w)) {
+            Say(w, " -> palindrome, mirror approved")
+        } ElseHabibi {
+            Say(w, " -> backwards it is '", backwards(w), "'. Nope.")
+        }
+    }
+Alhamdulillah

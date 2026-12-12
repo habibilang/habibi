@@ -1,0 +1,15 @@
+Niyyah: "Pass the interview question every company still asks"
+
+Bismillah
+    YallaFor i in 1..21 {
+        IfHabibi i % 15 == 0 {
+            Say("YallaHabibi")
+        } OrMaybe i % 3 == 0 {
+            Say("Yalla")
+        } OrMaybe i % 5 == 0 {
+            Say("Habibi")
+        } ElseHabibi {
+            Say(i)
+        }
+    }
+Alhamdulillah

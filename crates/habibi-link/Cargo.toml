@@ -1,0 +1,15 @@
+[package]
+name = "habibi-link"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Part of Habibi++"
+
+[dependencies]
+habibi-ir = { path = "../habibi-ir" }
+object = { version = "0.41", default-features = false, features = ["read", "std"] }
+
+[dev-dependencies]
+object = { version = "0.41", default-features = false, features = ["read", "write", "std"] }
+sha2 = "0.10"

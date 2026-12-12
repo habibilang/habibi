@@ -1,0 +1,18 @@
+Niyyah: "Negotiate a carpet price using pure charm and a dice"
+
+Bismillah
+    habibi ask = 500
+    habibi offer = 120
+    habibi round = 1
+    SabrWhile offer < ask && round <= 6 {
+        Say("Round ", round, ": seller asks ", ask, ", you offer ", offer)
+        ask -= Dice(40) + 20
+        offer += Dice(30) + 15
+        round += 1
+    }
+    IfHabibi offer >= ask {
+        Say("Deal at about ", BargainDown((ask + offer) / 2.0), "! The seller says you ruined his family. He is smiling.")
+    } ElseHabibi {
+        Say("No deal. You leave. He chases you with a lower price. Classic.")
+    }
+Alhamdulillah

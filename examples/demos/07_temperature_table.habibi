@@ -1,0 +1,18 @@
+Niyyah: "Convert weather so tourists stop complaining"
+
+HabibiFn toF(c: float) -> float {
+    GiveBack c * 9.0 / 5.0 + 32.0
+}
+
+HabibiFn mood(c: int) -> string {
+    IfHabibi c >= 40 { GiveBack "Why is the sun angry" }
+    IfHabibi c >= 30 { GiveBack "Hot. Hide near AC" }
+    IfHabibi c >= 15 { GiveBack "Perfect. Nobody complains" }
+    GiveBack "Cold. Tea time"
+}
+
+Bismillah
+    YallaFor c in [0, 15, 25, 35, 45] {
+        Say(c, " C = ", toF(c), " F  -> ", mood(c))
+    }
+Alhamdulillah

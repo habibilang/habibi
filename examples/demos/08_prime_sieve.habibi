@@ -1,0 +1,20 @@
+Niyyah: "Find prime numbers, the only numbers nobody can split with relatives"
+
+HabibiFn isPrime(n: int) -> bool {
+    IfHabibi n < 2 { GiveBack Haram }
+    habibi d = 2
+    SabrWhile d * d <= n {
+        IfHabibi n % d == 0 { GiveBack Haram }
+        d += 1
+    }
+    GiveBack Halal
+}
+
+Bismillah
+    habibi found: [string] = []
+    YallaFor n in 1..60 {
+        IfHabibi isPrime(n) { push(found, str(n)) }
+    }
+    Say("Primes below 60: ", join(found, ", "))
+    Say("That is ", len(found), " numbers. Everybody else is a family business.")
+Alhamdulillah

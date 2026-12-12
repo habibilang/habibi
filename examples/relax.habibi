@@ -1,0 +1,11 @@
+Niyyah: "Stay calm while things burn"
+
+Bismillah
+    habibi zero = 0
+    habibi list = [1, 2]
+    YallaSay("start")
+    habibi x = 1 / zero
+    YallaSay(list[7])
+    YaAllah("prod is down")
+    YallaSay("end, x = " + x)
+Alhamdulillah

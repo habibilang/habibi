@@ -1,0 +1,22 @@
+Niyyah: "Teach nullable values using a game with a very cruel host"
+
+HabibiFn pickDoor(n: int) -> ?string {
+    IfHabibi n == 1 { GiveBack "a goat" }
+    IfHabibi n == 2 { GiveBack "a shiny car" }
+    GiveBack NothingHabibi
+}
+
+Bismillah
+    YallaFor door in 1..4 {
+        habibi prize = pickDoor(door)
+        IfHabibi prize != NothingHabibi {
+            Say("Door ", door, " has ", prize wallah)
+        } ElseHabibi {
+            Say("Door ", door, " has NothingHabibi. Just a draft.")
+        }
+    }
+    Say("Now swearing about door 3, which is a very brave thing to do...")
+    habibi last = pickDoor(3)
+    Say("Prize: ", last wallah)
+    Say("This line will never print.")
+Alhamdulillah

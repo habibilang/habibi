@@ -1,0 +1,22 @@
+Niyyah: "Convert units so engineers and tourists can fight over something else"
+
+HabibiType Conversion {
+    label: string
+    factor: float
+}
+
+HabibiFn tidy(x: float) -> float {
+    GiveBack BargainDown(x * 100.0) / 100.0
+}
+
+Bismillah
+    habibi table: [Conversion] = []
+    push(table, Conversion(label: "km to miles", factor: 0.621371))
+    push(table, Conversion(label: "kg to pounds", factor: 2.20462))
+    push(table, Conversion(label: "liters to gallons", factor: 0.264172))
+    wallah amount = 10.0
+    YallaFor c in table {
+        Say(amount, " ", c.label, " = ", tidy(amount * c.factor))
+    }
+    Say("Tip: a cup of tea is always the correct unit.")
+Alhamdulillah

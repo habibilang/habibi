@@ -1,0 +1,14 @@
+Niyyah: "Calculate how much of a salary becomes coffee"
+
+Bismillah
+    wallah salary = 3000
+    wallah cupPrice = 4
+    habibi cupsPerDay = 1
+    YallaFor stress in [1, 2, 3, 4, 5] {
+        wallah monthly = cupsPerDay * cupPrice * 30
+        wallah percent = monthly * 100 / salary
+        Say("Stress level ", stress, ": ", cupsPerDay, " cups/day = ", monthly, " per month (", percent, "% of salary)")
+        cupsPerDay += 2
+    }
+    Say("The coffee is not an expense, it is a personality.")
+Alhamdulillah

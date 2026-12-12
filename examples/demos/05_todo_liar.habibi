@@ -1,0 +1,27 @@
+Niyyah: "Track tasks honestly, which means admitting we will do them tomorrow"
+
+HabibiType Task {
+    title: string
+    done: bool
+    promisedDays: int
+}
+
+Bismillah
+    habibi tasks: [Task] = []
+    push(tasks, Task(title: "Write unit tests", done: Haram, promisedDays: 3))
+    push(tasks, Task(title: "Fix the flaky build", done: Haram, promisedDays: 14))
+    push(tasks, Task(title: "Drink water", done: Halal, promisedDays: 0))
+    push(tasks, Task(title: "Delete the TODO comments", done: Haram, promisedDays: 365))
+
+    habibi pending = 0
+    YallaFor t in tasks {
+        IfHabibi t.done {
+            Say("[x] ", t.title)
+        } ElseHabibi {
+            Say("[ ] ", t.title, "  (promised in ", t.promisedDays, " days)")
+            pending += 1
+            Bukra "finish this one"
+        }
+    }
+    Say(pending, " of ", len(tasks), " tasks pending. Honesty level: high.")
+Alhamdulillah

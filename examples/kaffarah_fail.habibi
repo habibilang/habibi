@@ -1,0 +1,8 @@
+Niyyah: "Swear something false and face the consequences"
+
+Bismillah
+    habibi deployPlan: ?string = NothingHabibi
+    YallaSay("Deploying on Friday...")
+    YallaSay("Plan: " + (deployPlan wallah))
+    YallaSay("this line is never reached")
+Alhamdulillah

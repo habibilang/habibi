@@ -1,0 +1,15 @@
+[package]
+name = "habibi-plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Built-in Habibi++ compiler plugins and the plugin runner"
+
+[dependencies]
+habibi-ir = { path = "../habibi-ir" }
+serde_json = "1"
+
+[dev-dependencies]
+habibi-ler = { path = "../habibi-ler" }
+habibi-sem = { path = "../habibi-sem" }

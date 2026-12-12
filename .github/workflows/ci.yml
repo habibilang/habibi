@@ -1,0 +1,103 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # The main job: everything that works today, on Linux x86-64.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@v2
+      - name: QEMU (arm64), Wine (Windows), LLVM tools. The tests skip what is missing
+        run: sudo apt-get update && sudo apt-get install -y qemu-user libc6-arm64-cross wine64 llvm
+      - run: cargo fmt --all -- --check
+      - run: cargo build --profile rt -p habibi-rt-static
+      - run: cargo clippy --workspace --exclude habibi-rt-static --all-targets
+        continue-on-error: true   # tighten once the backlog is clean
+      - run: cargo test --release --workspace --exclude habibi-rt-static
+
+  # Cross targets, executed under QEMU, compared with the host build program by program.
+  linux-arm64-qemu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-unknown-linux-gnu" }
+      - uses: Swatinem/rust-cache@v2
+      - name: QEMU and the arm64 C library (only the loader and libc are needed at run time)
+        run: sudo apt-get update && sudo apt-get install -y qemu-user libc6-arm64-cross
+      - run: cargo build --release -p habibi-cli
+      - run: cargo build --profile rt -p habibi-rt-static
+      - run: cargo build --profile rt -p habibi-rt-static --target aarch64-unknown-linux-gnu
+      - run: scripts/cross-check.sh linux arm64 qemu-aarch64 -L /usr/aarch64-linux-gnu
+      # The ELF linker against the real arm64 glibc, with a small C stand-in for the runtime
+      - run: cargo test --release -p habibi-cli --test cross linux_arm64_runs_under_qemu -- --nocapture
+
+  # A real arm64 machine: the same tests, natively.
+  linux-arm64-native:
+    runs-on: ubuntu-24.04-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --profile rt -p habibi-rt-static
+      - run: cargo test --release --workspace --exclude habibi-rt-static
+
+  # FreeBSD: build only (no free FreeBSD runner), then run inside a VM.
+  freebsd-amd64:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "x86_64-unknown-freebsd" }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p habibi-cli
+      - run: cargo build --profile rt -p habibi-rt-static
+      - run: cargo build --profile rt -p habibi-rt-static --target x86_64-unknown-freebsd
+      - run: target/release/habibi build examples/hello.habibi --os freebsd --cpu amd64 -o hello.freebsd
+      - name: Run it in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          run: |
+            chmod +x hello.freebsd
+            ./hello.freebsd || { echo "exit $?"; truss ./hello.freebsd 2>&1 | tail -25; exit 1; }
+
+  # Windows, under Wine, until the PE32+ linker and the Windows runtime layer are finished.
+  windows-amd64-wine:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "x86_64-pc-windows-msvc" }
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y wine64
+      - run: cargo build --release -p habibi-cli
+      - run: cargo build --profile rt -p habibi-rt-static
+      - run: cargo build --profile rt -p habibi-rt-static --target x86_64-pc-windows-msvc
+      - run: scripts/cross-check.sh windows amd64 wine64
+
+  # macOS runners are Apple Silicon: a Mach-O arm64 output can run natively.
+  macos-arm64:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin" }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p habibi-cli
+      - run: cargo build --profile rt -p habibi-rt-static --target aarch64-apple-darwin
+      - run: scripts/cross-check.sh macosx arm64
+      # The Mach-O writer's structural tests also run here, next to the real execution above
+      - run: cargo test --release -p habibi-link --test macho

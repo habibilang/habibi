@@ -1,0 +1,1 @@
+const m=new Map();for(let i=0;i<1000000;i++)m.set(i*7,i);let t=0;for(let i=0;i<1000000;i++)t+=m.get(i*7);const w=new Map();for(let i=0;i<200000;i++)w.set("key"+i,i);for(let i=0;i<200000;i++)t+=w.get("key"+i);console.log(t,m.size,w.size)

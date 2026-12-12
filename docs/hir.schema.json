@@ -1,0 +1,4480 @@
+{
+  "hir_module": {
+    "$defs": {
+      "AssignOp": {
+        "enum": [
+          "Set",
+          "Add",
+          "Sub",
+          "Mul",
+          "Div",
+          "Mod"
+        ],
+        "type": "string"
+      },
+      "BinOp": {
+        "oneOf": [
+          {
+            "enum": [
+              "Add",
+              "Sub",
+              "Mul",
+              "Div",
+              "Mod",
+              "BitAnd",
+              "BitOr",
+              "BitXor",
+              "Shl",
+              "Eq",
+              "Ne",
+              "Lt",
+              "Le",
+              "Gt",
+              "Ge",
+              "And",
+              "Or"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "Shr",
+            "description": "Arithmetic (sign-preserving) shift right.",
+            "type": "string"
+          }
+        ]
+      },
+      "Callee": {
+        "description": "What a call resolves to. Decided by `habibi-sem`, so later stages never guess.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "User": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "User"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Builtin": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Builtin"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "C ABI function from `AjnabiFn`; the name is the C symbol.",
+            "properties": {
+              "Foreign": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Foreign"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Catch": {
+        "properties": {
+          "body": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "var": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "var",
+          "body"
+        ],
+        "type": "object"
+      },
+      "Comment": {
+        "properties": {
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "span"
+        ],
+        "type": "object"
+      },
+      "Expr": {
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/ExprKind"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "ty",
+          "span",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ExprKind": {
+        "oneOf": [
+          {
+            "enum": [
+              "Nil"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Int": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "Int"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Float": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "Float"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Bool": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "Bool"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Str": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Str"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Local": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Local"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Global": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Global"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Call": {
+                "properties": {
+                  "args": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "callee": {
+                    "$ref": "#/$defs/Callee"
+                  }
+                },
+                "required": [
+                  "callee",
+                  "args"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Call"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Calling a `Sabr` function: starts a thread, gives a task.",
+            "properties": {
+              "Spawn": {
+                "properties": {
+                  "args": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "func": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "func",
+                  "args"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Spawn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Await": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Await"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`YallaYalla([...])`: run all, gather results.",
+            "properties": {
+              "Parallel": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Parallel"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "New": {
+                "properties": {
+                  "fields": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "record": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record",
+                  "fields"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "New"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Field": {
+                "properties": {
+                  "index": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "object": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "object",
+                  "index"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Field"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Index": {
+                "properties": {
+                  "index": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "list": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "list",
+                  "index"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Index"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Binary": {
+                "properties": {
+                  "lhs": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "op": {
+                    "$ref": "#/$defs/BinOp"
+                  },
+                  "rhs": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "op",
+                  "lhs",
+                  "rhs"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Binary"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Unary": {
+                "properties": {
+                  "op": {
+                    "$ref": "#/$defs/UnOp"
+                  },
+                  "operand": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "op",
+                  "operand"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Unary"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Convert": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Convert"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ToStr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "ToStr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Habibi string to a NUL-terminated C string that lives for the enclosing call.",
+            "properties": {
+              "ToCStr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "ToCStr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Concat": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Concat"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "List": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "List"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A map literal: entries are stored flat, key then value, key then value, ...",
+            "properties": {
+              "MapLit": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "MapLit"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Some": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Some"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`?T` known to be non-empty at this point.",
+            "properties": {
+              "Unbox": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Unbox"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`x wallah`: crash with a KaffarahError if empty.",
+            "properties": {
+              "Wallah": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Wallah"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Wasta": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Wasta"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Field": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "name",
+          "ty"
+        ],
+        "type": "object"
+      },
+      "FnDef": {
+        "properties": {
+          "body": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "end_line": {
+            "description": "Line of the closing brace (for length lints).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "is_async": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/$defs/Param"
+            },
+            "type": "array"
+          },
+          "ret": {
+            "$ref": "#/$defs/Ty"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "params",
+          "ret",
+          "is_async",
+          "body",
+          "span",
+          "end_line"
+        ],
+        "type": "object"
+      },
+      "ForeignFn": {
+        "description": "`AjnabiFn(\"m\") cos(x: float) -> float`",
+        "properties": {
+          "lib": {
+            "description": "Library stem as written: \"m\", \"c\", \"sqlite3\".",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/$defs/Param"
+            },
+            "type": "array"
+          },
+          "ret": {
+            "$ref": "#/$defs/Ty"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "variadic": {
+            "default": false,
+            "description": "Declared with `...`: calls may pass extra arguments after `params`.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lib",
+          "name",
+          "params",
+          "ret",
+          "span"
+        ],
+        "type": "object"
+      },
+      "Import": {
+        "description": "An imported module as the importer sees it.",
+        "properties": {
+          "interface": {
+            "$ref": "#/$defs/Interface"
+          },
+          "path": {
+            "description": "The imported module's name (its file name without the extension).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "interface"
+        ],
+        "type": "object"
+      },
+      "Interface": {
+        "properties": {
+          "foreign": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Param"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ty"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "funcs": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Param"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ty"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Field"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "records",
+          "funcs",
+          "foreign"
+        ],
+        "type": "object"
+      },
+      "Param": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "name",
+          "ty"
+        ],
+        "type": "object"
+      },
+      "RecordDef": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/$defs/Field"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repr_c": {
+            "description": "`#[repr(C)]`: laid out like a C struct and allowed across the FFI boundary.",
+            "type": "boolean"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "repr_c",
+          "span"
+        ],
+        "type": "object"
+      },
+      "Span": {
+        "description": "A source location. `len` is in bytes; `line` and `col` start at 1.",
+        "properties": {
+          "col": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_id": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "len": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "line": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file_id",
+          "line",
+          "col",
+          "len"
+        ],
+        "type": "object"
+      },
+      "Stmt": {
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/StmtKind"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "span",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "StmtKind": {
+        "oneOf": [
+          {
+            "enum": [
+              "Break",
+              "Continue"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Let": {
+                "properties": {
+                  "constant": {
+                    "type": "boolean"
+                  },
+                  "global": {
+                    "type": "boolean"
+                  },
+                  "init": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "ty": {
+                    "$ref": "#/$defs/Ty"
+                  }
+                },
+                "required": [
+                  "name",
+                  "ty",
+                  "constant",
+                  "global",
+                  "init"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Let"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Assign": {
+                "properties": {
+                  "op": {
+                    "$ref": "#/$defs/AssignOp"
+                  },
+                  "target": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "value": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "target",
+                  "op",
+                  "value"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Assign"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "If": {
+                "properties": {
+                  "arms": {
+                    "items": {
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "$ref": "#/$defs/Expr"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/$defs/Stmt"
+                          },
+                          "type": "array"
+                        }
+                      ],
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "otherwise": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arms",
+                  "otherwise"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "If"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "While": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "cond": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "cond",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "While"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ForRange": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "var": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "var",
+                  "from",
+                  "to",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ForRange"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ForIn": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "list": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "var": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "var",
+                  "list",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ForIn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Repeat": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "count": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "count",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Repeat"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Return": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "Return"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`YaAllah(msg)`",
+            "properties": {
+              "Raise": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Raise"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`Inshallah {} Astaghfirullah (e) {} Alhamdulillah {}`; `swallow` is `NoProblemHabibi`.",
+            "properties": {
+              "Try": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "catch": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Catch"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "finally": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "swallow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "body",
+                  "finally",
+                  "swallow"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Try"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`withWasta { }`",
+            "properties": {
+              "Wasta": {
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Wasta"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Scope": {
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Scope"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Expr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Expr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`Bukra \"later\"`",
+            "properties": {
+              "Bukra": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Bukra"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`TrustButVerify(cond, why)`",
+            "properties": {
+              "Assert": {
+                "properties": {
+                  "cond": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cond",
+                  "why"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Assert"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Ty": {
+        "description": "Source-level types, including the C-ABI boundary types.",
+        "oneOf": [
+          {
+            "enum": [
+              "Int",
+              "Int32",
+              "Float",
+              "Float32",
+              "Bool",
+              "Str",
+              "CStr",
+              "Ptr",
+              "Void"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "Nil",
+            "description": "The type of `NothingHabibi` itself.",
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Opt": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "Opt"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "List": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "List"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`{key: value}`; keys are `Int` or `Str`.",
+            "properties": {
+              "Map": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "$ref": "#/$defs/Ty"
+                  },
+                  {
+                    "$ref": "#/$defs/Ty"
+                  }
+                ],
+                "type": "array"
+              }
+            },
+            "required": [
+              "Map"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Task": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "Task"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Rec": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Rec"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "UnOp": {
+        "oneOf": [
+          {
+            "enum": [
+              "Neg",
+              "Not"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "BitNot",
+            "description": "Bitwise complement of an int.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "comments": {
+        "description": "Comments kept for HaramPolice and NazarShield.",
+        "items": {
+          "$ref": "#/$defs/Comment"
+        },
+        "type": "array"
+      },
+      "foreign": {
+        "items": {
+          "$ref": "#/$defs/ForeignFn"
+        },
+        "type": "array"
+      },
+      "funcs": {
+        "items": {
+          "$ref": "#/$defs/FnDef"
+        },
+        "type": "array"
+      },
+      "humility_ms": {
+        "description": "Set by NazarShield: milliseconds of humility to sleep before main.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "imports": {
+        "default": [],
+        "description": "Modules this one imports (all of them, transitively), with their interfaces.\nBecause only interfaces appear here, editing a function body in a library\nleaves this module's HIR, and so its cached object, unchanged.",
+        "items": {
+          "$ref": "#/$defs/Import"
+        },
+        "type": "array"
+      },
+      "library": {
+        "default": false,
+        "description": "A library file: declarations only, no `Bismillah` block, no `main`.",
+        "type": "boolean"
+      },
+      "main": {
+        "items": {
+          "$ref": "#/$defs/Stmt"
+        },
+        "type": "array"
+      },
+      "name": {
+        "type": "string"
+      },
+      "niyyah": {
+        "type": "string"
+      },
+      "niyyah_span": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Span"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Where `Niyyah: \"...\"` was written; `None` when the file has no Niyyah."
+      },
+      "records": {
+        "items": {
+          "$ref": "#/$defs/RecordDef"
+        },
+        "type": "array"
+      },
+      "span": {
+        "$ref": "#/$defs/Span"
+      }
+    },
+    "required": [
+      "name",
+      "niyyah",
+      "span",
+      "comments",
+      "records",
+      "foreign",
+      "funcs",
+      "main",
+      "humility_ms"
+    ],
+    "title": "HirModule",
+    "type": "object"
+  },
+  "plugin_request": {
+    "$defs": {
+      "AssignOp": {
+        "enum": [
+          "Set",
+          "Add",
+          "Sub",
+          "Mul",
+          "Div",
+          "Mod"
+        ],
+        "type": "string"
+      },
+      "BinOp": {
+        "oneOf": [
+          {
+            "enum": [
+              "Add",
+              "Sub",
+              "Mul",
+              "Div",
+              "Mod",
+              "BitAnd",
+              "BitOr",
+              "BitXor",
+              "Shl",
+              "Eq",
+              "Ne",
+              "Lt",
+              "Le",
+              "Gt",
+              "Ge",
+              "And",
+              "Or"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "Shr",
+            "description": "Arithmetic (sign-preserving) shift right.",
+            "type": "string"
+          }
+        ]
+      },
+      "Callee": {
+        "description": "What a call resolves to. Decided by `habibi-sem`, so later stages never guess.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "User": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "User"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Builtin": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Builtin"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "C ABI function from `AjnabiFn`; the name is the C symbol.",
+            "properties": {
+              "Foreign": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Foreign"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Catch": {
+        "properties": {
+          "body": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "var": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "var",
+          "body"
+        ],
+        "type": "object"
+      },
+      "Comment": {
+        "properties": {
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "span"
+        ],
+        "type": "object"
+      },
+      "Expr": {
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/ExprKind"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "ty",
+          "span",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ExprKind": {
+        "oneOf": [
+          {
+            "enum": [
+              "Nil"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Int": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "Int"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Float": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "Float"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Bool": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "Bool"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Str": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Str"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Local": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Local"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Global": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Global"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Call": {
+                "properties": {
+                  "args": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "callee": {
+                    "$ref": "#/$defs/Callee"
+                  }
+                },
+                "required": [
+                  "callee",
+                  "args"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Call"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Calling a `Sabr` function: starts a thread, gives a task.",
+            "properties": {
+              "Spawn": {
+                "properties": {
+                  "args": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "func": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "func",
+                  "args"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Spawn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Await": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Await"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`YallaYalla([...])`: run all, gather results.",
+            "properties": {
+              "Parallel": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Parallel"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "New": {
+                "properties": {
+                  "fields": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "record": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record",
+                  "fields"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "New"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Field": {
+                "properties": {
+                  "index": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "object": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "object",
+                  "index"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Field"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Index": {
+                "properties": {
+                  "index": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "list": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "list",
+                  "index"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Index"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Binary": {
+                "properties": {
+                  "lhs": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "op": {
+                    "$ref": "#/$defs/BinOp"
+                  },
+                  "rhs": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "op",
+                  "lhs",
+                  "rhs"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Binary"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Unary": {
+                "properties": {
+                  "op": {
+                    "$ref": "#/$defs/UnOp"
+                  },
+                  "operand": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "op",
+                  "operand"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Unary"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Convert": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Convert"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ToStr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "ToStr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Habibi string to a NUL-terminated C string that lives for the enclosing call.",
+            "properties": {
+              "ToCStr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "ToCStr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Concat": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Concat"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "List": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "List"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A map literal: entries are stored flat, key then value, key then value, ...",
+            "properties": {
+              "MapLit": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "MapLit"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Some": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Some"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`?T` known to be non-empty at this point.",
+            "properties": {
+              "Unbox": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Unbox"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`x wallah`: crash with a KaffarahError if empty.",
+            "properties": {
+              "Wallah": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Wallah"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Wasta": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Wasta"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Field": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "name",
+          "ty"
+        ],
+        "type": "object"
+      },
+      "FnDef": {
+        "properties": {
+          "body": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "end_line": {
+            "description": "Line of the closing brace (for length lints).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "is_async": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/$defs/Param"
+            },
+            "type": "array"
+          },
+          "ret": {
+            "$ref": "#/$defs/Ty"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "params",
+          "ret",
+          "is_async",
+          "body",
+          "span",
+          "end_line"
+        ],
+        "type": "object"
+      },
+      "ForeignFn": {
+        "description": "`AjnabiFn(\"m\") cos(x: float) -> float`",
+        "properties": {
+          "lib": {
+            "description": "Library stem as written: \"m\", \"c\", \"sqlite3\".",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/$defs/Param"
+            },
+            "type": "array"
+          },
+          "ret": {
+            "$ref": "#/$defs/Ty"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "variadic": {
+            "default": false,
+            "description": "Declared with `...`: calls may pass extra arguments after `params`.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lib",
+          "name",
+          "params",
+          "ret",
+          "span"
+        ],
+        "type": "object"
+      },
+      "HirModule": {
+        "properties": {
+          "comments": {
+            "description": "Comments kept for HaramPolice and NazarShield.",
+            "items": {
+              "$ref": "#/$defs/Comment"
+            },
+            "type": "array"
+          },
+          "foreign": {
+            "items": {
+              "$ref": "#/$defs/ForeignFn"
+            },
+            "type": "array"
+          },
+          "funcs": {
+            "items": {
+              "$ref": "#/$defs/FnDef"
+            },
+            "type": "array"
+          },
+          "humility_ms": {
+            "description": "Set by NazarShield: milliseconds of humility to sleep before main.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "imports": {
+            "default": [],
+            "description": "Modules this one imports (all of them, transitively), with their interfaces.\nBecause only interfaces appear here, editing a function body in a library\nleaves this module's HIR, and so its cached object, unchanged.",
+            "items": {
+              "$ref": "#/$defs/Import"
+            },
+            "type": "array"
+          },
+          "library": {
+            "default": false,
+            "description": "A library file: declarations only, no `Bismillah` block, no `main`.",
+            "type": "boolean"
+          },
+          "main": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "niyyah": {
+            "type": "string"
+          },
+          "niyyah_span": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Span"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where `Niyyah: \"...\"` was written; `None` when the file has no Niyyah."
+          },
+          "records": {
+            "items": {
+              "$ref": "#/$defs/RecordDef"
+            },
+            "type": "array"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "niyyah",
+          "span",
+          "comments",
+          "records",
+          "foreign",
+          "funcs",
+          "main",
+          "humility_ms"
+        ],
+        "type": "object"
+      },
+      "Import": {
+        "description": "An imported module as the importer sees it.",
+        "properties": {
+          "interface": {
+            "$ref": "#/$defs/Interface"
+          },
+          "path": {
+            "description": "The imported module's name (its file name without the extension).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "interface"
+        ],
+        "type": "object"
+      },
+      "Interface": {
+        "properties": {
+          "foreign": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Param"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ty"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "funcs": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Param"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ty"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Field"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "records",
+          "funcs",
+          "foreign"
+        ],
+        "type": "object"
+      },
+      "Param": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "name",
+          "ty"
+        ],
+        "type": "object"
+      },
+      "RecordDef": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/$defs/Field"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repr_c": {
+            "description": "`#[repr(C)]`: laid out like a C struct and allowed across the FFI boundary.",
+            "type": "boolean"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "repr_c",
+          "span"
+        ],
+        "type": "object"
+      },
+      "SourceMap": {
+        "description": "File names, indexed by `Span::file_id`.",
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "type": "object"
+      },
+      "Span": {
+        "description": "A source location. `len` is in bytes; `line` and `col` start at 1.",
+        "properties": {
+          "col": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_id": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "len": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "line": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file_id",
+          "line",
+          "col",
+          "len"
+        ],
+        "type": "object"
+      },
+      "Stmt": {
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/StmtKind"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "span",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "StmtKind": {
+        "oneOf": [
+          {
+            "enum": [
+              "Break",
+              "Continue"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Let": {
+                "properties": {
+                  "constant": {
+                    "type": "boolean"
+                  },
+                  "global": {
+                    "type": "boolean"
+                  },
+                  "init": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "ty": {
+                    "$ref": "#/$defs/Ty"
+                  }
+                },
+                "required": [
+                  "name",
+                  "ty",
+                  "constant",
+                  "global",
+                  "init"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Let"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Assign": {
+                "properties": {
+                  "op": {
+                    "$ref": "#/$defs/AssignOp"
+                  },
+                  "target": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "value": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "target",
+                  "op",
+                  "value"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Assign"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "If": {
+                "properties": {
+                  "arms": {
+                    "items": {
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "$ref": "#/$defs/Expr"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/$defs/Stmt"
+                          },
+                          "type": "array"
+                        }
+                      ],
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "otherwise": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arms",
+                  "otherwise"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "If"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "While": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "cond": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "cond",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "While"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ForRange": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "var": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "var",
+                  "from",
+                  "to",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ForRange"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ForIn": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "list": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "var": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "var",
+                  "list",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ForIn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Repeat": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "count": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "count",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Repeat"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Return": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "Return"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`YaAllah(msg)`",
+            "properties": {
+              "Raise": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Raise"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`Inshallah {} Astaghfirullah (e) {} Alhamdulillah {}`; `swallow` is `NoProblemHabibi`.",
+            "properties": {
+              "Try": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "catch": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Catch"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "finally": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "swallow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "body",
+                  "finally",
+                  "swallow"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Try"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`withWasta { }`",
+            "properties": {
+              "Wasta": {
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Wasta"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Scope": {
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Scope"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Expr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Expr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`Bukra \"later\"`",
+            "properties": {
+              "Bukra": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Bukra"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`TrustButVerify(cond, why)`",
+            "properties": {
+              "Assert": {
+                "properties": {
+                  "cond": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cond",
+                  "why"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Assert"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Ty": {
+        "description": "Source-level types, including the C-ABI boundary types.",
+        "oneOf": [
+          {
+            "enum": [
+              "Int",
+              "Int32",
+              "Float",
+              "Float32",
+              "Bool",
+              "Str",
+              "CStr",
+              "Ptr",
+              "Void"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "Nil",
+            "description": "The type of `NothingHabibi` itself.",
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Opt": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "Opt"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "List": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "List"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`{key: value}`; keys are `Int` or `Str`.",
+            "properties": {
+              "Map": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "$ref": "#/$defs/Ty"
+                  },
+                  {
+                    "$ref": "#/$defs/Ty"
+                  }
+                ],
+                "type": "array"
+              }
+            },
+            "required": [
+              "Map"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Task": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "Task"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Rec": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Rec"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "UnOp": {
+        "oneOf": [
+          {
+            "enum": [
+              "Neg",
+              "Not"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "BitNot",
+            "description": "Bitwise complement of an int.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "module": {
+        "$ref": "#/$defs/HirModule",
+        "description": "The program, after sem and the built-in plugins."
+      },
+      "protocol": {
+        "description": "Always [`PROTOCOL_VERSION`].",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "sources": {
+        "$ref": "#/$defs/SourceMap",
+        "description": "File names; `Span::file_id` indexes this list."
+      },
+      "strict_fiqh": {
+        "description": "`--strict-fiqh` and friends, so plugins can match the user's strictness.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "protocol",
+      "module",
+      "sources",
+      "strict_fiqh"
+    ],
+    "title": "PluginRequest",
+    "type": "object"
+  },
+  "plugin_response": {
+    "$defs": {
+      "AssignOp": {
+        "enum": [
+          "Set",
+          "Add",
+          "Sub",
+          "Mul",
+          "Div",
+          "Mod"
+        ],
+        "type": "string"
+      },
+      "BinOp": {
+        "oneOf": [
+          {
+            "enum": [
+              "Add",
+              "Sub",
+              "Mul",
+              "Div",
+              "Mod",
+              "BitAnd",
+              "BitOr",
+              "BitXor",
+              "Shl",
+              "Eq",
+              "Ne",
+              "Lt",
+              "Le",
+              "Gt",
+              "Ge",
+              "And",
+              "Or"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "Shr",
+            "description": "Arithmetic (sign-preserving) shift right.",
+            "type": "string"
+          }
+        ]
+      },
+      "Callee": {
+        "description": "What a call resolves to. Decided by `habibi-sem`, so later stages never guess.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "User": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "User"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Builtin": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Builtin"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "C ABI function from `AjnabiFn`; the name is the C symbol.",
+            "properties": {
+              "Foreign": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Foreign"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Catch": {
+        "properties": {
+          "body": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "var": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "var",
+          "body"
+        ],
+        "type": "object"
+      },
+      "Comment": {
+        "properties": {
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "span"
+        ],
+        "type": "object"
+      },
+      "Diagnostic": {
+        "properties": {
+          "label": {
+            "default": null,
+            "description": "Replaces the default heading, e.g. `NAZAR DETECTED`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "$ref": "#/$defs/Level"
+          },
+          "message": {
+            "type": "string"
+          },
+          "span": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Span"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "level",
+          "message"
+        ],
+        "type": "object"
+      },
+      "Expr": {
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/ExprKind"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "ty",
+          "span",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ExprKind": {
+        "oneOf": [
+          {
+            "enum": [
+              "Nil"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Int": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "Int"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Float": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "Float"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Bool": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "Bool"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Str": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Str"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Local": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Local"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Global": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Global"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Call": {
+                "properties": {
+                  "args": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "callee": {
+                    "$ref": "#/$defs/Callee"
+                  }
+                },
+                "required": [
+                  "callee",
+                  "args"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Call"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Calling a `Sabr` function: starts a thread, gives a task.",
+            "properties": {
+              "Spawn": {
+                "properties": {
+                  "args": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "func": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "func",
+                  "args"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Spawn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Await": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Await"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`YallaYalla([...])`: run all, gather results.",
+            "properties": {
+              "Parallel": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Parallel"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "New": {
+                "properties": {
+                  "fields": {
+                    "items": {
+                      "$ref": "#/$defs/Expr"
+                    },
+                    "type": "array"
+                  },
+                  "record": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record",
+                  "fields"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "New"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Field": {
+                "properties": {
+                  "index": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "object": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "object",
+                  "index"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Field"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Index": {
+                "properties": {
+                  "index": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "list": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "list",
+                  "index"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Index"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Binary": {
+                "properties": {
+                  "lhs": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "op": {
+                    "$ref": "#/$defs/BinOp"
+                  },
+                  "rhs": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "op",
+                  "lhs",
+                  "rhs"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Binary"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Unary": {
+                "properties": {
+                  "op": {
+                    "$ref": "#/$defs/UnOp"
+                  },
+                  "operand": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "op",
+                  "operand"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Unary"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Convert": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Convert"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ToStr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "ToStr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Habibi string to a NUL-terminated C string that lives for the enclosing call.",
+            "properties": {
+              "ToCStr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "ToCStr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Concat": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Concat"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "List": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "List"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A map literal: entries are stored flat, key then value, key then value, ...",
+            "properties": {
+              "MapLit": {
+                "items": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "MapLit"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Some": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Some"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`?T` known to be non-empty at this point.",
+            "properties": {
+              "Unbox": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Unbox"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`x wallah`: crash with a KaffarahError if empty.",
+            "properties": {
+              "Wallah": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Wallah"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Wasta": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Wasta"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Field": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "name",
+          "ty"
+        ],
+        "type": "object"
+      },
+      "FnDef": {
+        "properties": {
+          "body": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "end_line": {
+            "description": "Line of the closing brace (for length lints).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "is_async": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/$defs/Param"
+            },
+            "type": "array"
+          },
+          "ret": {
+            "$ref": "#/$defs/Ty"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "params",
+          "ret",
+          "is_async",
+          "body",
+          "span",
+          "end_line"
+        ],
+        "type": "object"
+      },
+      "ForeignFn": {
+        "description": "`AjnabiFn(\"m\") cos(x: float) -> float`",
+        "properties": {
+          "lib": {
+            "description": "Library stem as written: \"m\", \"c\", \"sqlite3\".",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/$defs/Param"
+            },
+            "type": "array"
+          },
+          "ret": {
+            "$ref": "#/$defs/Ty"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          },
+          "variadic": {
+            "default": false,
+            "description": "Declared with `...`: calls may pass extra arguments after `params`.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lib",
+          "name",
+          "params",
+          "ret",
+          "span"
+        ],
+        "type": "object"
+      },
+      "HirModule": {
+        "properties": {
+          "comments": {
+            "description": "Comments kept for HaramPolice and NazarShield.",
+            "items": {
+              "$ref": "#/$defs/Comment"
+            },
+            "type": "array"
+          },
+          "foreign": {
+            "items": {
+              "$ref": "#/$defs/ForeignFn"
+            },
+            "type": "array"
+          },
+          "funcs": {
+            "items": {
+              "$ref": "#/$defs/FnDef"
+            },
+            "type": "array"
+          },
+          "humility_ms": {
+            "description": "Set by NazarShield: milliseconds of humility to sleep before main.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "imports": {
+            "default": [],
+            "description": "Modules this one imports (all of them, transitively), with their interfaces.\nBecause only interfaces appear here, editing a function body in a library\nleaves this module's HIR, and so its cached object, unchanged.",
+            "items": {
+              "$ref": "#/$defs/Import"
+            },
+            "type": "array"
+          },
+          "library": {
+            "default": false,
+            "description": "A library file: declarations only, no `Bismillah` block, no `main`.",
+            "type": "boolean"
+          },
+          "main": {
+            "items": {
+              "$ref": "#/$defs/Stmt"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "niyyah": {
+            "type": "string"
+          },
+          "niyyah_span": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Span"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where `Niyyah: \"...\"` was written; `None` when the file has no Niyyah."
+          },
+          "records": {
+            "items": {
+              "$ref": "#/$defs/RecordDef"
+            },
+            "type": "array"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "niyyah",
+          "span",
+          "comments",
+          "records",
+          "foreign",
+          "funcs",
+          "main",
+          "humility_ms"
+        ],
+        "type": "object"
+      },
+      "Import": {
+        "description": "An imported module as the importer sees it.",
+        "properties": {
+          "interface": {
+            "$ref": "#/$defs/Interface"
+          },
+          "path": {
+            "description": "The imported module's name (its file name without the extension).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "interface"
+        ],
+        "type": "object"
+      },
+      "Interface": {
+        "properties": {
+          "foreign": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Param"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ty"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "funcs": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Param"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ty"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "$ref": "#/$defs/Field"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "records",
+          "funcs",
+          "foreign"
+        ],
+        "type": "object"
+      },
+      "Level": {
+        "description": "Severity. `Wajib` and `Haram` stop the build; `Makruh` and `Sunnah` do not.",
+        "oneOf": [
+          {
+            "const": "Wajib",
+            "description": "Obligatory is missing (e.g. no Niyyah). Error.",
+            "type": "string"
+          },
+          {
+            "const": "Haram",
+            "description": "Forbidden. Error.",
+            "type": "string"
+          },
+          {
+            "const": "Makruh",
+            "description": "Discouraged. Warning.",
+            "type": "string"
+          },
+          {
+            "const": "Sunnah",
+            "description": "Recommended. Hint.",
+            "type": "string"
+          }
+        ]
+      },
+      "Param": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ty": {
+            "$ref": "#/$defs/Ty"
+          }
+        },
+        "required": [
+          "name",
+          "ty"
+        ],
+        "type": "object"
+      },
+      "RecordDef": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/$defs/Field"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repr_c": {
+            "description": "`#[repr(C)]`: laid out like a C struct and allowed across the FFI boundary.",
+            "type": "boolean"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "repr_c",
+          "span"
+        ],
+        "type": "object"
+      },
+      "Span": {
+        "description": "A source location. `len` is in bytes; `line` and `col` start at 1.",
+        "properties": {
+          "col": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_id": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "len": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "line": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file_id",
+          "line",
+          "col",
+          "len"
+        ],
+        "type": "object"
+      },
+      "Stmt": {
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/StmtKind"
+          },
+          "span": {
+            "$ref": "#/$defs/Span"
+          }
+        },
+        "required": [
+          "span",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "StmtKind": {
+        "oneOf": [
+          {
+            "enum": [
+              "Break",
+              "Continue"
+            ],
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Let": {
+                "properties": {
+                  "constant": {
+                    "type": "boolean"
+                  },
+                  "global": {
+                    "type": "boolean"
+                  },
+                  "init": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "ty": {
+                    "$ref": "#/$defs/Ty"
+                  }
+                },
+                "required": [
+                  "name",
+                  "ty",
+                  "constant",
+                  "global",
+                  "init"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Let"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Assign": {
+                "properties": {
+                  "op": {
+                    "$ref": "#/$defs/AssignOp"
+                  },
+                  "target": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "value": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "target",
+                  "op",
+                  "value"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Assign"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "If": {
+                "properties": {
+                  "arms": {
+                    "items": {
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "$ref": "#/$defs/Expr"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/$defs/Stmt"
+                          },
+                          "type": "array"
+                        }
+                      ],
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "otherwise": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arms",
+                  "otherwise"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "If"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "While": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "cond": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "cond",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "While"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ForRange": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "var": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "var",
+                  "from",
+                  "to",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ForRange"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ForIn": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "list": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "var": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "var",
+                  "list",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ForIn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Repeat": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "count": {
+                    "$ref": "#/$defs/Expr"
+                  }
+                },
+                "required": [
+                  "count",
+                  "body"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Repeat"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Return": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "Return"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`YaAllah(msg)`",
+            "properties": {
+              "Raise": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Raise"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`Inshallah {} Astaghfirullah (e) {} Alhamdulillah {}`; `swallow` is `NoProblemHabibi`.",
+            "properties": {
+              "Try": {
+                "properties": {
+                  "body": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "catch": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Catch"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "finally": {
+                    "items": {
+                      "$ref": "#/$defs/Stmt"
+                    },
+                    "type": "array"
+                  },
+                  "swallow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "body",
+                  "finally",
+                  "swallow"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Try"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`withWasta { }`",
+            "properties": {
+              "Wasta": {
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Wasta"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Scope": {
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "Scope"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Expr": {
+                "$ref": "#/$defs/Expr"
+              }
+            },
+            "required": [
+              "Expr"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`Bukra \"later\"`",
+            "properties": {
+              "Bukra": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Bukra"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`TrustButVerify(cond, why)`",
+            "properties": {
+              "Assert": {
+                "properties": {
+                  "cond": {
+                    "$ref": "#/$defs/Expr"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cond",
+                  "why"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "Assert"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Ty": {
+        "description": "Source-level types, including the C-ABI boundary types.",
+        "oneOf": [
+          {
+            "enum": [
+              "Int",
+              "Int32",
+              "Float",
+              "Float32",
+              "Bool",
+              "Str",
+              "CStr",
+              "Ptr",
+              "Void"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "Nil",
+            "description": "The type of `NothingHabibi` itself.",
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Opt": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "Opt"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "List": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "List"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`{key: value}`; keys are `Int` or `Str`.",
+            "properties": {
+              "Map": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "$ref": "#/$defs/Ty"
+                  },
+                  {
+                    "$ref": "#/$defs/Ty"
+                  }
+                ],
+                "type": "array"
+              }
+            },
+            "required": [
+              "Map"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Task": {
+                "$ref": "#/$defs/Ty"
+              }
+            },
+            "required": [
+              "Task"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "Rec": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Rec"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "UnOp": {
+        "oneOf": [
+          {
+            "enum": [
+              "Neg",
+              "Not"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "BitNot",
+            "description": "Bitwise complement of an int.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "diagnostics": {
+        "default": [],
+        "description": "Warnings, hints and errors to show the user.",
+        "items": {
+          "$ref": "#/$defs/Diagnostic"
+        },
+        "type": "array"
+      },
+      "module": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/HirModule"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The rewritten module. Leave it out to keep the module unchanged."
+      }
+    },
+    "title": "PluginResponse",
+    "type": "object"
+  }
+}

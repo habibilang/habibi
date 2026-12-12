@@ -1,0 +1,22 @@
+Niyyah: "Decide scientifically whether to deploy on Friday"
+
+HabibiFn risk(day: string, hour: int, changedFiles: int, hasTests: bool) -> int {
+    habibi score = changedFiles * 3
+    IfHabibi day == "Friday" { score += 50 }
+    IfHabibi hour >= 16 { score += 25 }
+    IfHabibi !hasTests { score += 40 }
+    GiveBack score
+}
+
+HabibiFn verdict(score: int) -> string {
+    IfHabibi score < 20 { GiveBack "Safe. Go ahead, habibi." }
+    IfHabibi score < 60 { GiveBack "Risky. Bring snacks and a backup plan." }
+    GiveBack "Absolutely not. Touch grass instead."
+}
+
+Bismillah
+    Say("Tuesday 10am, 2 files, tests:    ", verdict(risk("Tuesday", 10, 2, Halal)))
+    Say("Friday 4pm, 12 files, no tests:  ", verdict(risk("Friday", 16, 12, Haram)))
+    Say("Friday 11am, 1 file, tests:      ", verdict(risk("Friday", 11, 1, Halal)))
+    Say("Friday 5pm, 'tiny' refactor:     ", verdict(risk("Friday", 17, 40, Halal)))
+Alhamdulillah

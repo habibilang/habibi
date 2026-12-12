@@ -1,0 +1,16 @@
+Niyyah: "Split the restaurant bill without ending any friendships"
+
+HabibiFn perPerson(total: float, tipPercent: float, people: int) -> float {
+    wallah withTip = total + total * tipPercent / 100.0
+    GiveBack withTip / people
+}
+
+Bismillah
+    wallah bill = 187.5
+    wallah friends = 5
+    Say("Bill: ", bill, " for ", friends, " friends")
+    YallaFor tip in [10, 15, 20] {
+        Say("  With ", tip, "% tip each pays ", perPerson(bill, tip, friends))
+    }
+    Say("Friend number 5 'forgot' their wallet. Each of 4 pays ", perPerson(bill, 15.0, 4))
+Alhamdulillah

@@ -1,0 +1,102 @@
+Niyyah: "Tour every feature of the souq"
+
+HabibiType Camel {
+    name: string
+    age: int
+    speed: float
+    tired: bool
+    owner: ?string
+}
+
+Sabr HabibiFn deliver(item: string, ms: int) -> string {
+    ChillHabibi(ms)
+    ReturnHabibi item + " delivered"
+}
+
+Sabr HabibiFn explode() -> int {
+    YaAllah("the shawarma machine")
+}
+
+HabibiFn square(n: int) -> int {
+    ReturnHabibi n * n
+}
+
+HabibiFn factorial(n: int) -> int {
+    CheckHabibi n <= 1 { ReturnHabibi 1 }
+    ReturnHabibi n * factorial(n - 1)
+}
+
+HabibiFn early(x: int) -> string {
+    Inshallah {
+        CheckHabibi x > 0 { ReturnHabibi "positive" }
+        YaAllah("negative vibes")
+    } Astaghfirullah (e) {
+        ReturnHabibi "caught " + e
+    } Alhamdulillah {
+        YallaSay("finally for " + x)
+    }
+}
+
+Bismillah
+    habibi c = Camel(name: "Zoom", age: 7, speed: 40.5, tired: Haram)
+    c.age += 1
+    c.tired = Halal
+    YallaSay(c.name + " is " + c.age + ", speed " + c.speed + ", tired " + c.tired + ", owner " + str(c.owner))
+    c.owner = "Omar"
+    habibi maybe: ?Camel = c
+    YallaSay("Camel: " + maybe wallah .name)
+    YallaSay("Owner: " + (wallah! c.owner))
+
+    habibi nums: [int] = []
+    YallaFor i in 0..5 { push(nums, square(i)) }
+    habibi total = 0
+    YallaFor v in nums {
+        CheckHabibi v == 1 { YallaNext }
+        CheckHabibi v > 9 { Khalas }
+        total += v
+    }
+    YallaSay("total " + total + " len " + nums.len + " last " + nums[4])
+
+    habibi words = ["a", "b"]
+    words[1] = "z"
+    YallaSay(words[0] + words[1])
+    habibi flags = [Halal, Haram]
+    YallaSay("flag " + flags[1])
+
+    habibi age: ?int = NothingHabibi
+    CheckHabibi age == NothingHabibi { YallaSay("age unknown: " + str(age)) }
+    age = 30
+    CheckHabibi age != NothingHabibi { YallaSay("next year " + (age + 1)) }
+
+    habibi k = 0
+    SabrWhile k < 3 && 10 / (3 - k) > 0 { k += 1 }
+    YallaSay("k " + k + " 5! = " + factorial(5))
+    YallaSay(early(1))
+    YallaSay(early(-1))
+
+    YallaFor i in 0..3 {
+        Inshallah {
+            CheckHabibi i == 1 { YallaNext }
+            CheckHabibi i == 2 { Khalas }
+        } Alhamdulillah { YallaSay("cleanup " + i) }
+    }
+
+    habibi task = deliver("hummus", 100)
+    YallaSay(Tawakkul task)
+    habibi all = YallaYalla([deliver("falafel", 200), deliver("kunafa", 200)])
+    YallaFor d in all { YallaSay(d) }
+    habibi squares = YallaYalla([square(3), square(4)])
+    YallaSay("squares " + squares[0] + " " + squares[1])
+    Inshallah {
+        habibi boom = Tawakkul explode()
+        YallaSay(boom)
+    } Astaghfirullah (e) { YallaSay("task failed: " + e) }
+
+    Inshallah { YallaSay(nums[99]) } NoProblemHabibi
+    Inshallah { habibi z = toInt("abc")
+        YallaSay(z) } Astaghfirullah (e) { YallaSay(e) }
+    Inshallah {
+        Inshallah { YaAllah("inner") } Alhamdulillah { YallaSay("inner finally") }
+    } Astaghfirullah (e) { YallaSay("outer got " + e) }
+    YallaSay("float " + (7.0 / 2.0) + " int " + (7 / 2) + " mod " + (7 % 3) + " neg " + (-total) + " cmp " + ("a" < "b"))
+Alhamdulillah

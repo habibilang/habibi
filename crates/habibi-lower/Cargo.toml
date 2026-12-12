@@ -1,0 +1,19 @@
+[package]
+name = "habibi-lower"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Part of Habibi++"
+
+[dependencies]
+habibi-ir = { path = "../habibi-ir" }
+habibi-rt = { path = "../habibi-rt" }
+habibi-ast = { path = "../habibi-ast" }
+habibi-ler = { path = "../habibi-ler" }
+habibi-sem = { path = "../habibi-sem" }
+habibi-plugins = { path = "../habibi-plugins" }
+
+[[bin]]
+name = "lirrun"
+path = "src/bin/lirrun.rs"

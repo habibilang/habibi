@@ -1,0 +1,23 @@
+Niyyah: "Let a bot guess your number using binary search, not luck"
+
+Bismillah
+    wallah secret = Dice(100)
+    habibi low = 1
+    habibi high = 100
+    habibi tries = 0
+    habibi found = Haram
+    SabrWhile !found {
+        wallah guess = (low + high) / 2
+        tries += 1
+        IfHabibi guess == secret {
+            Say("Got it: ", guess, " in ", tries, " tries!")
+            found = Halal
+        } OrMaybe guess < secret {
+            low = guess + 1
+        } ElseHabibi {
+            high = guess - 1
+        }
+    }
+    TrustButVerify(tries <= 7, "binary search must finish within 7 tries")
+    Mabrook("Computer science finally paid off.")
+Alhamdulillah

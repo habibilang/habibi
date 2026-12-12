@@ -1,0 +1,32 @@
+niyyah: "Count how long the haggling takes"
+
+type Offer { price: int, mood: string }
+
+fn haggle(start: int) -> Offer {
+    habibi price = start
+    while price > 100 {
+        price -= Dice(40) + 20
+    }
+    habibi mood = "fair"
+    if price < 60 { mood = "robbery" }
+    return Offer(price: price, mood: mood)
+}
+
+async fn slowQuote(n: int) -> int {
+    Relax(10)
+    return n * 2
+}
+
+bismillah
+    wallah o = haggle(500)
+    say("Final price ", o.price, " (", o.mood, ")")
+
+    wallah quotes = parallel([slowQuote(1), slowQuote(2)])
+    say(len(quotes), " quotes")
+
+    try {
+        throw("the carpet is flying")
+    } catch (e) {
+        say("Caught: ", e)
+    }
+alhamdulillah

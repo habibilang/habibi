@@ -1,0 +1,13 @@
+Niyyah: "Count rabbits, the original exponential growth hack"
+
+Bismillah
+    habibi a = 0
+    habibi b = 1
+    YallaFor month in 1..21 {
+        Say("Month ", month, ": ", a, " rabbit pairs")
+        wallah next = a + b
+        a = b
+        b = next
+    }
+    Say("Please stop feeding the rabbits.")
+Alhamdulillah

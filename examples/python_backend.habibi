@@ -1,0 +1,24 @@
+niyyah: "Show that the same HIR can feed a different backend"
+
+fn fib(n: int) -> int {
+    if n < 2 { return n }
+    return fib(n - 1) + fib(n - 2)
+}
+
+bismillah
+    habibi total = 0
+    for i in 0..10 {
+        total += fib(i)
+    }
+    say("sum of fib(0..9) = ", total)
+    wallah names = ["ali", "omar", "zaid"]
+    for n in names {
+        say(shout(n), " has ", len(n), " letters")
+    }
+    try {
+        throw("the camel is late")
+    } catch (e) {
+        say("caught: ", e)
+    }
+    say(7 / 2, " ", 7 % 3, " ", 2 < 3)
+alhamdulillah

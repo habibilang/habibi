@@ -1,0 +1,17 @@
+Niyyah: "Predict the future with confidence and zero evidence"
+
+Bismillah
+    wallah fortunes = [
+        "You will fix a bug and create two new ones.",
+        "A meeting will be scheduled for the exact time you wanted lunch.",
+        "Your code will work on the first try. Suspicious.",
+        "Someone will say 'quick question' and it will not be quick.",
+        "You will find a semicolon in an unexpected place.",
+        "The production server will whisper your name."
+    ]
+    YallaRepeat 3 {
+        wallah pick = Dice(len(fortunes)) - 1
+        Say("🔮 ", fortunes[pick])
+    }
+    Say("Fortunes are valid only until the next deploy.")
+Alhamdulillah

@@ -1,0 +1,22 @@
+Niyyah: "Two friends who each keep the other in their contacts, forever"
+
+HabibiType Friend {
+    name: string
+    contacts: [Friend]
+}
+
+HabibiFn makePair(n: int) -> int {
+    habibi a = Friend(name: "Ahmed" + n, contacts: [])
+    habibi b = Friend(name: "Mo" + n, contacts: [])
+    push(a.contacts, b)
+    push(b.contacts, a)
+    GiveBack len(a.contacts) + len(b.contacts)
+}
+
+Bismillah
+    habibi total = 0
+    YallaFor i in 0..5000 {
+        total += makePair(i)
+    }
+    Say("Made ", total, " friendships that will never end")
+Alhamdulillah

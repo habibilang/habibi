@@ -1,0 +1,14 @@
+Niyyah: "Turn angry emails into professional ones before pressing send"
+
+HabibiFn calmDown(msg: string) -> string {
+    habibi lines = split(msg, "!")
+    GiveBack join(lines, ".")
+}
+
+Bismillah
+    wallah angry = "WHO BROKE THE BUILD!!! FIX IT NOW!!!"
+    Say("Draft:     ", angry)
+    Say("Softened:  ", whisper(calmDown(angry)))
+    Say("Corporate: ", "Hi team, a gentle reminder that the build is on fire. Kind regards.")
+    Say("Signature: ", echo("Best, ", 1), "Habibi")
+Alhamdulillah

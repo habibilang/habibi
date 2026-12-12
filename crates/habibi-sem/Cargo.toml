@@ -1,0 +1,11 @@
+[package]
+name = "habibi-sem"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Part of Habibi++"
+
+[dependencies]
+habibi-ast = { path = "../habibi-ast" }
+habibi-ir = { path = "../habibi-ir" }

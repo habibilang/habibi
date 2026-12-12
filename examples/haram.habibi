@@ -1,0 +1,15 @@
+// This program is bug free and never crashes.
+Niyyah: "Get arrested by the Haram Police"
+
+Bismillah
+    // TODO: fix later
+    habibi lonely = 5
+    habibi a = 1
+    CheckHabibi a > 0 {
+        CheckHabibi a > 0 {
+            CheckHabibi a > 0 { YallaSay("deep") }
+        }
+    }
+    eval("rm -rf prod")
+    YallaSay("" + 10 / 0)
+Alhamdulillah

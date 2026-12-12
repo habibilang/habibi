@@ -1,0 +1,10 @@
+niyyah: "Call C straight from Habibi++"
+extern("m") cos(x: float) -> float
+extern("c") puts(s: cstring) -> int32
+
+bismillah
+    try {
+        say(cos(0))
+        puts("straight from libc")
+    } ignore
+alhamdulillah

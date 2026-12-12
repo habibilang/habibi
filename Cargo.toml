@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+# habibi-rt-static is freestanding (no_std, panic=abort): build it with `--profile rt`.
+default-members = ["crates/habibi-ast", "crates/habibi-ir", "crates/habibi-ler", "crates/habibi-sem", "crates/habibi-plugins", "crates/habibi-rt", "crates/habibi-link", "crates/habibi-cranelift", "crates/habibi-lower", "crates/habibi-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+homepage = "https://github.com/habibilang"
+repository = "https://github.com/habibilang/habibi"
+description = "Habibi++: a funny programming language with a real native compiler"
+keywords = ["compiler", "language", "cranelift", "humor"]
+readme = "README.md"
+
+# The freestanding runtime must not unwind.
+[profile.rt]
+inherits = "release"
+panic = "abort"
+opt-level = "s"
+lto = true

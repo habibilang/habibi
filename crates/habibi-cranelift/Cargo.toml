@@ -1,0 +1,20 @@
+[package]
+name = "habibi-cranelift"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Part of Habibi++"
+
+[dependencies]
+blake3 = "1.8.9"
+cranelift-codegen = { version = "0.138.1", features = ["x86", "arm64"] }
+cranelift-frontend = "0.138.1"
+cranelift-module = "0.138.1"
+cranelift-object = "0.138.1"
+habibi-ir = { path = "../habibi-ir" }
+serde_json = "1.0.156"
+target-lexicon = "0.13.6"
+
+[dev-dependencies]
+object = "0.41.0"

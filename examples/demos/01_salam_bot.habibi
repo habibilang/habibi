@@ -1,0 +1,11 @@
+Niyyah: "Greet whoever shows up, even if they refuse to type their name"
+
+Bismillah
+    habibi name = Ask("What is your name, habibi? ")
+    IfHabibi len(name) == 0 {
+        name = "Mystery Guest"
+    }
+    Say("Salam, ", shout(name), "! Your name has ", len(name), " letters.")
+    Say("In whisper mode: ", whisper(name))
+    Mabrook("You exist, and that is already an achievement.")
+Alhamdulillah
