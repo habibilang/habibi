@@ -56,6 +56,7 @@ fn main() {
         &habibi_lower::Options {
             relax,
             threads: true,
+            ..Default::default()
         },
     )
     .unwrap_or_else(|e| {

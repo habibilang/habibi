@@ -15,6 +15,8 @@ mod sys {
         pub fn _exit(code: i32) -> !;
         pub fn getenv(name: *const u8) -> *const u8;
         pub fn usleep(us: u32) -> i32;
+        pub fn sched_yield() -> i32;
+        pub fn sysconf(name: i32) -> i64;
         pub fn fflush(stream: *mut c_void) -> i32;
         pub fn pthread_create(
             t: *mut usize,
@@ -23,6 +25,16 @@ mod sys {
             arg: *mut c_void,
         ) -> i32;
         pub fn pthread_join(t: usize, ret: *mut *mut c_void) -> i32;
+        pub fn pthread_mutex_init(m: *mut c_void, attr: *const c_void) -> i32;
+        pub fn pthread_mutex_lock(m: *mut c_void) -> i32;
+        pub fn pthread_mutex_unlock(m: *mut c_void) -> i32;
+        pub fn pthread_mutex_destroy(m: *mut c_void) -> i32;
+        pub fn pthread_cond_init(c: *mut c_void, attr: *const c_void) -> i32;
+        pub fn pthread_cond_wait(c: *mut c_void, m: *mut c_void) -> i32;
+        pub fn pthread_cond_timedwait(c: *mut c_void, m: *mut c_void, ts: *const [i64; 2]) -> i32;
+        pub fn pthread_cond_signal(c: *mut c_void) -> i32;
+        pub fn pthread_cond_destroy(c: *mut c_void) -> i32;
+        pub fn clock_gettime(id: i32, ts: *mut [i64; 2]) -> i32;
         pub fn pthread_key_create(k: *mut u32, d: *const c_void) -> i32;
         pub fn pthread_getspecific(k: u32) -> *mut c_void;
         pub fn pthread_setspecific(k: u32, v: *const c_void) -> i32;
@@ -67,6 +79,23 @@ pub fn exit(code: i32) -> ! {
 pub fn env_is_set(name: &[u8]) -> bool {
     unsafe { !sys::getenv(name.as_ptr()).is_null() }
 }
+/// Let another thread run.
+#[cfg(unix)]
+pub fn yield_now() {
+    unsafe { sys::sched_yield() };
+}
+/// Sleep for `us` microseconds.
+#[cfg(unix)]
+pub fn sleep_us(us: u32) {
+    unsafe { sys::usleep(us) };
+}
+/// Online processors (0 when the system does not say).
+#[cfg(unix)]
+pub fn cpu_count() -> i64 {
+    // _SC_NPROCESSORS_ONLN is 84 on Linux and 58 on macOS and FreeBSD.
+    let name = if cfg!(target_os = "linux") { 84 } else { 58 };
+    unsafe { sys::sysconf(name).max(0) }
+}
 #[cfg(unix)]
 pub fn sleep_ms(ms: u64) {
     let mut left = ms;
@@ -74,6 +103,71 @@ pub fn sleep_ms(ms: u64) {
         let step = left.min(1000);
         unsafe { sys::usleep((step * 1000) as u32) };
         left -= step;
+    }
+}
+
+/// Monotonic clock in nanoseconds.
+#[cfg(unix)]
+pub fn mono_ns() -> i64 {
+    let mut t = [0i64; 2];
+    unsafe { sys::clock_gettime(1, &mut t) };
+    t[0] * 1_000_000_000 + t[1]
+}
+
+/// A one-permit parking spot: `unpark` before `park` is not lost. One per worker thread and per
+/// thread that waits for a coroutine (`main`).
+#[cfg(unix)]
+#[repr(C, align(16))]
+pub struct Parker {
+    // pthread_mutex_t / pthread_cond_t are at most 64 / 48 bytes on the supported systems.
+    mu: core::cell::UnsafeCell<[u64; 16]>,
+    cv: core::cell::UnsafeCell<[u64; 16]>,
+    permit: AtomicU32,
+}
+#[cfg(unix)]
+unsafe impl Sync for Parker {}
+#[cfg(unix)]
+impl Parker {
+    pub const fn new() -> Parker {
+        Parker {
+            mu: core::cell::UnsafeCell::new([0; 16]),
+            cv: core::cell::UnsafeCell::new([0; 16]),
+            permit: AtomicU32::new(0),
+        }
+    }
+    pub unsafe fn init(&self) {
+        sys::pthread_mutex_init(self.mu.get() as *mut c_void, core::ptr::null());
+        sys::pthread_cond_init(self.cv.get() as *mut c_void, core::ptr::null());
+    }
+    pub unsafe fn destroy(&self) {
+        sys::pthread_cond_destroy(self.cv.get() as *mut c_void);
+        sys::pthread_mutex_destroy(self.mu.get() as *mut c_void);
+    }
+    /// Wait for a permit (`timeout_ns < 0`: as long as it takes). Consumes the permit.
+    pub unsafe fn park(&self, timeout_ns: i64) {
+        let (m, c) = (self.mu.get() as *mut c_void, self.cv.get() as *mut c_void);
+        sys::pthread_mutex_lock(m);
+        if timeout_ns < 0 {
+            while self.permit.load(Acquire) == 0 {
+                sys::pthread_cond_wait(c, m);
+            }
+        } else if self.permit.load(Acquire) == 0 {
+            // pthread_cond_timedwait takes an absolute CLOCK_REALTIME time.
+            let mut now = [0i64; 2];
+            sys::clock_gettime(0, &mut now);
+            let t = now[0] * 1_000_000_000 + now[1] + timeout_ns;
+            let ts = [t / 1_000_000_000, t % 1_000_000_000];
+            sys::pthread_cond_timedwait(c, m, &ts);
+        }
+        self.permit.store(0, Release);
+        sys::pthread_mutex_unlock(m);
+    }
+    pub unsafe fn unpark(&self) {
+        let (m, c) = (self.mu.get() as *mut c_void, self.cv.get() as *mut c_void);
+        sys::pthread_mutex_lock(m);
+        self.permit.store(1, Release);
+        sys::pthread_cond_signal(c);
+        sys::pthread_mutex_unlock(m);
     }
 }
 
@@ -241,19 +335,12 @@ pub fn env_get(name: &[u8]) -> Option<&'static [u8]> {
 /// A changing number for seeding luck.
 #[cfg(unix)]
 pub fn monotonic_ticks() -> u64 {
-    #[repr(C)]
-    struct Ts {
-        s: i64,
-        ns: i64,
-    }
-    extern "C" {
-        fn clock_gettime(id: i32, ts: *mut Ts) -> i32;
-    }
-    let mut t = Ts { s: 0, ns: 0 };
-    unsafe { clock_gettime(1, &mut t) };
-    (t.s as u64)
+    let mut t = [0i64; 2];
+    unsafe { sys::clock_gettime(1, &mut t) };
+    let (s, ns) = (t[0], t[1]);
+    (s as u64)
         .wrapping_mul(1_000_000_007)
-        .wrapping_add(t.ns as u64)
+        .wrapping_add(ns as u64)
 }
 
 // ===================================================================== Windows
@@ -288,6 +375,7 @@ mod win {
         pub fn ExitProcess(code: u32) -> !;
         pub fn GetEnvironmentVariableA(name: *const u8, buf: *mut u8, size: u32) -> u32;
         pub fn Sleep(ms: u32);
+        pub fn SwitchToThread() -> i32;
         pub fn CreateThread(
             attrs: *mut c_void,
             stack: usize,
@@ -302,6 +390,7 @@ mod win {
         pub fn TlsGetValue(i: u32) -> *mut c_void;
         pub fn TlsSetValue(i: u32, v: *const c_void) -> i32;
         pub fn QueryPerformanceCounter(out: *mut i64) -> i32;
+        pub fn QueryPerformanceFrequency(out: *mut i64) -> i32;
     }
     #[link(name = "ws2_32")]
     extern "system" {
@@ -422,6 +511,18 @@ pub fn env_get(name: &[u8]) -> Option<&'static [u8]> {
     }
 }
 #[cfg(windows)]
+pub fn yield_now() {
+    unsafe { win::SwitchToThread() };
+}
+#[cfg(windows)]
+pub fn sleep_us(us: u32) {
+    unsafe { win::Sleep(us.div_ceil(1000)) };
+}
+#[cfg(windows)]
+pub fn cpu_count() -> i64 {
+    0
+}
+#[cfg(windows)]
 pub fn sleep_ms(ms: u64) {
     let mut left = ms;
     while left > 0 {
@@ -472,6 +573,50 @@ pub fn thread_join(t: usize) {
     unsafe {
         win::WaitForSingleObject(t as *mut c_void, 0xffff_ffff);
         win::CloseHandle(t as *mut c_void);
+    }
+}
+
+/// Monotonic clock in nanoseconds.
+#[cfg(windows)]
+pub fn mono_ns() -> i64 {
+    let (mut c, mut f) = (0i64, 1i64);
+    unsafe {
+        win::QueryPerformanceCounter(&mut c);
+        win::QueryPerformanceFrequency(&mut f);
+    }
+    ((c as i128 * 1_000_000_000) / f.max(1) as i128) as i64
+}
+
+/// One-permit parking spot. Windows polls with `Sleep` (no condition variables are imported yet).
+#[cfg(windows)]
+pub struct Parker {
+    permit: AtomicU32,
+}
+#[cfg(windows)]
+unsafe impl Sync for Parker {}
+#[cfg(windows)]
+impl Parker {
+    pub const fn new() -> Parker {
+        Parker {
+            permit: AtomicU32::new(0),
+        }
+    }
+    pub unsafe fn init(&self) {}
+    pub unsafe fn destroy(&self) {}
+    pub unsafe fn park(&self, timeout_ns: i64) {
+        let mut left = if timeout_ns < 0 {
+            i64::MAX
+        } else {
+            timeout_ns / 1_000_000 + 1
+        };
+        while self.permit.load(Acquire) == 0 && left > 0 {
+            win::Sleep(1);
+            left -= 1;
+        }
+        self.permit.store(0, Release);
+    }
+    pub unsafe fn unpark(&self) {
+        self.permit.store(1, Release);
     }
 }
 

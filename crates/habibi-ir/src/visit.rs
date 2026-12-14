@@ -43,6 +43,113 @@ pub fn uses_tasks(m: &HirModule) -> bool {
     f.0
 }
 
+/// Builtins a task can wait in. In a program that starts tasks, a function that calls one of
+/// these (or awaits a task, or calls such a function) is compiled into a state machine.
+pub const WAITING_BUILTINS: &[&str] =
+    &["ChillHabibi", "sleepMs", "yieldNow", "backoff", "futexWait"];
+
+/// The name under which a module's top-level code appears in [`blocking_funcs`].
+pub const MAIN_NAME: &str = "<main>";
+
+/// Which functions can wait (whole program): those that wait directly, `await`, or call one
+/// that waits. `spawn` does not wait. The top-level code of a program shows up as [`MAIN_NAME`].
+pub fn blocking_funcs(modules: &[&HirModule]) -> std::collections::BTreeSet<String> {
+    use std::collections::{BTreeMap, BTreeSet};
+    struct Scan {
+        waits: bool,
+        loops: bool,
+        calls: BTreeSet<String>,
+        spawns: BTreeSet<String>,
+    }
+    impl Visitor for Scan {
+        fn stmt(&mut self, s: &Stmt) {
+            if matches!(
+                s.kind,
+                StmtKind::While { .. }
+                    | StmtKind::ForRange { .. }
+                    | StmtKind::ForIn { .. }
+                    | StmtKind::Repeat { .. }
+            ) {
+                self.loops = true;
+            }
+            walk_stmt(self, s);
+        }
+        fn expr(&mut self, e: &Expr) {
+            match &e.kind {
+                ExprKind::Spawn { func, .. } => {
+                    self.spawns.insert(func.clone());
+                }
+                ExprKind::Await(_) | ExprKind::Parallel(_) => self.waits = true,
+                ExprKind::Call {
+                    callee: Callee::Builtin(b),
+                    ..
+                } if WAITING_BUILTINS.contains(&b.as_str()) => self.waits = true,
+                ExprKind::Call {
+                    callee: Callee::User(f),
+                    ..
+                } => {
+                    self.calls.insert(f.clone());
+                }
+                _ => {}
+            }
+            walk_expr(self, e);
+        }
+    }
+    let mut graph: BTreeMap<String, Scan> = BTreeMap::new();
+    for m in modules {
+        for f in &m.funcs {
+            let mut s = Scan {
+                waits: false,
+                loops: false,
+                calls: BTreeSet::new(),
+                spawns: BTreeSet::new(),
+            };
+            walk_block(&mut s, &f.body);
+            graph.insert(f.name.clone(), s);
+        }
+        if !m.library {
+            let mut s = Scan {
+                waits: false,
+                loops: false,
+                calls: BTreeSet::new(),
+                spawns: BTreeSet::new(),
+            };
+            walk_block(&mut s, &m.main);
+            graph.insert(MAIN_NAME.to_string(), s);
+        }
+    }
+    // A task whose body loops gets preemption points in its loops, which makes it a state
+    // machine even if it never waits.
+    let spawned: BTreeSet<String> = graph
+        .values()
+        .flat_map(|s| s.spawns.iter().cloned())
+        .collect();
+    for f in &spawned {
+        if let Some(s) = graph.get_mut(f) {
+            if s.loops {
+                s.waits = true;
+            }
+        }
+    }
+    let mut blocking: BTreeSet<String> = graph
+        .iter()
+        .filter(|(_, s)| s.waits)
+        .map(|(n, _)| n.clone())
+        .collect();
+    loop {
+        let mut grew = false;
+        for (n, s) in &graph {
+            if !blocking.contains(n) && s.calls.iter().any(|c| blocking.contains(c)) {
+                blocking.insert(n.clone());
+                grew = true;
+            }
+        }
+        if !grew {
+            return blocking;
+        }
+    }
+}
+
 pub trait VisitorMut: Sized {
     fn stmt(&mut self, s: &mut Stmt) {
         walk_stmt_mut(self, s)

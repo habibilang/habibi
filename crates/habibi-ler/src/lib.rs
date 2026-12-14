@@ -1,5 +1,6 @@
 //! habibi-ler: lexer and parser. `.habibi` source to a syntax tree.
 mod lexer;
+pub mod macros;
 
 use habibi_ast::{
     diag::{Diagnostic, Level},
@@ -784,14 +785,63 @@ impl Parser<'_> {
     }
 }
 
+pub use macros::{Macro, MacroEnv};
+
 /// Parse one source file into a syntax tree:
 /// `(module niyyah (comments ...) (decls ...) (bismillah ...))`
 pub fn parse(src: &str, file: &str) -> Result<Node, Diagnostic> {
+    parse_with(src, file, &mut MacroEnv::new()).map(|(n, _)| n)
+}
+
+/// The files `import "..."` names, in order, without parsing the rest (the loader needs them
+/// before it can expand macros that come from those files).
+pub fn scan_imports(src: &str, file: &str) -> Vec<String> {
+    let Ok(lexed) = lexer::lex(src.strip_prefix('\u{feff}').unwrap_or(src), file) else {
+        return vec![];
+    };
+    let t = &lexed.tokens;
+    (0..t.len().saturating_sub(1))
+        .filter_map(|i| match (&t[i].tok, &t[i + 1].tok) {
+            (Tok::Ident(w), Tok::Str(s)) if w == "import" && t[i].nl => Some(s.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Like [`parse`], with the macros of the imported files in `env`. Returns the tree and the
+/// macros this file defines (an importer sees them).
+pub fn parse_with(
+    src: &str,
+    file: &str,
+    env: &mut MacroEnv,
+) -> Result<(Node, Vec<std::rc::Rc<Macro>>), Diagnostic> {
     let src = src.strip_prefix('\u{feff}').unwrap_or(src);
     let lexed = lexer::lex(src, file)?;
+    let comments_in = lexed.comments;
+    let (tokens, changed, defs) = macros::expand(lexed.tokens, env)?;
+    // Expanded code is written out and lexed again, keeping the call-site spans, so the parser
+    // reads one ordinary text.
+    let text;
+    let (src, tokens) = if changed {
+        text = macros::render(&tokens);
+        let mut again = lexer::lex(&text, file)?.tokens;
+        if again.len() != tokens.len() {
+            return Err(Diagnostic::new(
+                Level::Wajib,
+                None,
+                "internal error: macro output did not read back the same. Please report this",
+            ));
+        }
+        for (new, old) in again.iter_mut().zip(&tokens) {
+            new.span = old.span.clone();
+        }
+        (text.as_str(), again)
+    } else {
+        (src, tokens)
+    };
     let mut p = Parser {
         src,
-        toks: lexed.tokens,
+        toks: tokens,
         pos: 0,
         depth: 0,
     };
@@ -801,14 +851,16 @@ pub fn parse(src: &str, file: &str) -> Result<Node, Diagnostic> {
         col: 1,
         file: file.to_string(),
     };
-    let comments = lexed
-        .comments
+    let comments = comments_in
         .into_iter()
         .map(|(sp, c)| t("comment", &sp, vec![Node::str(&c)]))
         .collect();
-    Ok(t(
-        "module",
-        &top,
-        vec![niyyah, t("comments", &top, comments), decls, main],
+    Ok((
+        t(
+            "module",
+            &top,
+            vec![niyyah, t("comments", &top, comments), decls, main],
+        ),
+        defs,
     ))
 }

@@ -26,7 +26,7 @@ pub struct Token {
 const PUNCT: &[&str] = &[
     "->", "<<", ">>", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "..", "{", "}", "(", ")",
     "[", "]", ",", ":", ";", ".", "+", "-", "*", "/", "%", "<", ">", "=", "!", "?", "&", "|", "^",
-    "~",
+    "~", "@", "$",
 ];
 
 /// Every keyword in its canonical spelling. Keywords are not case sensitive:

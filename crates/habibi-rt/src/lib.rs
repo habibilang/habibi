@@ -9,7 +9,9 @@
 extern crate alloc;
 
 pub mod os;
+mod sched;
 mod stdlib;
+pub use sched::*;
 pub use stdlib::*;
 
 use alloc::vec::Vec;
@@ -43,6 +45,10 @@ const F_RUNNING: u8 = 2;
 const F_BYTES: u8 = 4;
 /// Reachable from a task other than the one that made it: accesses must lock.
 pub const F_SHARED: u8 = 8;
+/// A task record.
+const F_TASK: u8 = 16;
+/// Somebody awaited this task, so whatever error it ended with has been seen.
+const F_OBSERVED: u8 = 32;
 
 unsafe fn flag_set(p: P, bit: u8) {
     (*(core::ptr::addr_of_mut!((*p).flags) as *const core::sync::atomic::AtomicU8))
@@ -528,6 +534,7 @@ pub unsafe extern "C" fn hb_println(s: P) {
 
 #[no_mangle]
 pub unsafe extern "C" fn hb_read_line(prompt: P) -> P {
+    let _blocking = crate::sched::BlockGuard::new();
     if !prompt.is_null() && (*prompt).len > 0 {
         os::write_stdout(bytes(prompt));
     }
@@ -752,8 +759,21 @@ pub unsafe extern "C" fn hb_retain(x: P) -> P {
     x
 }
 
-unsafe fn destroy(p: P) {
+/// A task record is going away: wait for its thread, and say so if it failed unseen.
+unsafe fn on_drop(p: P) {
     hb_join_task(p);
+    if (*p).kind == KIND_REC && (*p).flags & F_TASK != 0 && (*p).flags & F_OBSERVED == 0 {
+        let e = *slot(p, 1) as P;
+        if !e.is_null() {
+            os::write_stderr("⚠️  A task failed and nobody awaited it: ".as_bytes());
+            os::write_stderr(bytes(e));
+            os::write_stderr(b"\n");
+        }
+    }
+}
+
+unsafe fn destroy(p: P) {
+    on_drop(p);
     if (*p).kind != KIND_STR && (*p).reg_idx != NOREG {
         lock(&REG_LOCK);
         *registry().get_unchecked_mut((*p).reg_idx as usize) = 0;
@@ -794,7 +814,7 @@ pub unsafe extern "C" fn hb_release(x: P) {
     while !head.is_null() {
         let p = head;
         head = (*p).rc.load(Relaxed) as P;
-        hb_join_task(p);
+        on_drop(p);
         if (*p).kind == KIND_REC {
             // Only the slots the mask marks as owning pointers.
             let mut m = (*p).mask;
@@ -958,11 +978,14 @@ pub unsafe extern "C" fn hb_report() {
 
 struct ErrSlot {
     msg: P,
+    /// The scheduler's worker record for this thread (0 off the pool).
+    worker: usize,
 }
 
 /// The pending error while the program is single-threaded; tasks use a slot per thread.
 static mut MAIN_ERR: ErrSlot = ErrSlot {
     msg: core::ptr::null_mut(),
+    worker: 0,
 };
 
 /// Hand the main thread's pending error between the static slot and its thread slot as tasks come
@@ -1021,6 +1044,36 @@ unsafe fn err_thread_slot() -> &'static mut ErrSlot {
     let n = os::calloc(1, core::mem::size_of::<ErrSlot>()) as *mut ErrSlot;
     os::tls_set(n as usize);
     &mut *n
+}
+
+pub(crate) unsafe fn sched_tls_get() -> usize {
+    let p = os::tls_get() as *mut ErrSlot;
+    if p.is_null() {
+        0
+    } else {
+        (*p).worker
+    }
+}
+pub(crate) unsafe fn sched_tls_set(w: usize) {
+    err_thread_slot().worker = w;
+}
+
+pub(crate) unsafe fn hb_env_int(name: &[u8]) -> Option<i64> {
+    let v = os::env_get(name)?;
+    let mut n: i64 = 0;
+    for &c in v {
+        if !c.is_ascii_digit() {
+            return None;
+        }
+        n = n.checked_mul(10)?.checked_add((c - b'0') as i64)?;
+    }
+    Some(n)
+}
+
+pub(crate) unsafe fn hb_panic_cstr(msg: &[u8]) -> ! {
+    os::write_stderr(msg);
+    os::write_stderr(b"\n");
+    os::exit(1)
 }
 
 /// Raise: keeps the first error if one is already pending.
@@ -1082,7 +1135,7 @@ type TaskFn = unsafe extern "C" fn(P);
 pub unsafe extern "C" fn hb_spawn(task: P, f: TaskFn) -> P {
     // Everything the task can reach is now visible to two threads.
     mark_shared(task);
-    flag_set(task, F_RUNNING);
+    flag_set(task, F_RUNNING | F_TASK);
     threads_begin();
     let launch = pool_alloc(16) as *mut usize;
     *launch = task as usize;
@@ -1151,6 +1204,7 @@ unsafe fn hb_join_task(p: P) {
 #[no_mangle]
 pub unsafe extern "C" fn hb_await(task: P) {
     hb_join_task(task);
+    flag_set(task, F_OBSERVED);
     let e = *slot(task, 1) as P;
     if !e.is_null() {
         hb_error_set(e);
@@ -1563,4 +1617,5 @@ pub unsafe extern "C" fn hb_push_float(x: P, v: f64) {
 #[no_mangle]
 pub unsafe extern "C" fn hb_join(task: P) {
     hb_join_task(task);
+    flag_set(task, F_OBSERVED);
 }

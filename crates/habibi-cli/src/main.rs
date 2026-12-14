@@ -206,6 +206,8 @@ fn schemars_bundle() -> serde_json::Value {
 struct Unit {
     path: PathBuf,
     hir: habibi_ir::hir::HirModule,
+    /// The macros an importer gets: this file's own and those of everything it imports.
+    macros: Vec<std::rc::Rc<habibi_ler::Macro>>,
 }
 
 /// Where `import "std/x.hb"` finds the standard library: `$HABIBI_STD`, `std/` beside the
@@ -262,14 +264,34 @@ impl Loader<'_> {
         let source = std::fs::read_to_string(path)
             .unwrap_or_else(|e| fail(format!("cannot read {}: {e}", path.display())));
         let name = path.display().to_string();
-        let parsed = habibi_ler::parse(&source, &name).unwrap_or_else(|d| abort(&[d]));
-
-        // Imports first: their interfaces are what this file is checked against.
+        // Imports are loaded first so their macros are known when this file is expanded.
         let dir = path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
+        let mut env = habibi_ler::MacroEnv::new();
+        for wanted in habibi_ler::scan_imports(&source, &name) {
+            let mut file = dir.join(&wanted);
+            if !file.is_file() {
+                if let Some(rest) = wanted.strip_prefix("std/") {
+                    if let Some(found) = std_dir().map(|d| d.join(rest)).filter(|f| f.is_file()) {
+                        file = found;
+                    }
+                }
+            }
+            if file.is_file() {
+                let i = self.load(&file, false);
+                for m in &self.units[i].macros {
+                    env.add(m.clone());
+                }
+            }
+        }
+        let (parsed, own_macros) =
+            habibi_ler::parse_with(&source, &name, &mut env).unwrap_or_else(|d| abort(&[d]));
+
+        // Imports first: their interfaces are what this file is checked against.
         let mut deps: Vec<usize> = Vec::new();
+        let mut inherited: Vec<std::rc::Rc<habibi_ler::Macro>> = Vec::new();
         let mut aliases: Vec<Option<String>> = Vec::new();
         for d in parsed.kid(2).kids().iter().filter(|d| d.tag() == "import") {
             let wanted = d.kid(0).text().to_string();
@@ -294,6 +316,7 @@ impl Loader<'_> {
                 }]);
             }
             let i = self.load(&file, false);
+            inherited.extend(self.units[i].macros.iter().cloned());
             deps.push(i);
             aliases.push(if d.kids().len() > 1 {
                 Some(d.kid(1).text().to_string())
@@ -369,9 +392,12 @@ impl Loader<'_> {
             write_json(&path.with_extension("hir.json"), &hir);
         }
         self.stack.pop();
+        let mut macros = own_macros;
+        macros.extend(inherited);
         self.units.push(Unit {
             path: path.to_path_buf(),
             hir,
+            macros,
         });
         self.done.insert(canon, self.units.len() - 1);
         self.units.len() - 1
@@ -494,6 +520,7 @@ fn compile(a: &Args, output: &Path) {
                 &habibi_lower::Options {
                     relax: a.relax,
                     threads,
+                    ..Default::default()
                 },
             )
             .unwrap_or_else(|e| fail(e));

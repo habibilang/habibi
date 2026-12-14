@@ -31,17 +31,23 @@ impl Default for Options {
         Options {
             relax: false,
             threads: true,
+            coro: false,
+            blocking: Default::default(),
         }
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Options {
     /// `--habibi-relax`
     pub relax: bool,
     /// Does any module of the program start tasks? When false, list accesses skip locking
     /// and are compiled to plain loads and stores.
     pub threads: bool,
+    /// Tasks are stackless coroutines on a worker pool (needs `threads`).
+    pub coro: bool,
+    /// Functions that can wait (`habibi_ir::visit::blocking_funcs`, whole program).
+    pub blocking: std::collections::BTreeSet<String>,
 }
 
 /// The table builtin called `name` whose parameters are exactly `types`.
@@ -1891,7 +1897,9 @@ impl<'a> Lower<'a> {
                 mask |= 1 << (i + 2);
             }
         }
-        let (n, m) = (self.idx(params.len() as i64 + 2), self.idx(mask));
+        // Coroutine tasks keep one more slot: the word `await` waits on.
+        let extra = if self.opts.coro { 3 } else { 2 };
+        let (n, m) = (self.idx(params.len() as i64 + extra), self.idx(mask));
         let rec = self.rt("hb_alloc_record", &[n, m]);
         let task = self.owned(ty, rec)?;
         for (i, (v, t)) in vals.into_iter().zip(&params).enumerate() {
@@ -1899,6 +1907,7 @@ impl<'a> Lower<'a> {
                 self.init_slot(task, i + 2, t, v);
             }
         }
+        let waits = self.opts.coro && self.opts.blocking.contains(func);
         if !self.imported.contains(func) {
             self.thunks.insert(func.to_string());
         } else {
@@ -1910,13 +1919,41 @@ impl<'a> Lower<'a> {
                     ret: None,
                 },
             );
+            if waits {
+                self.extern_procs.insert(
+                    format!("task.{func}__new"),
+                    Signature {
+                        name: format!("task.{func}__new"),
+                        params: vec![LTy::Ptr],
+                        ret: Some(LTy::Ptr),
+                    },
+                );
+                self.extern_procs.insert(
+                    format!("task.{func}__step"),
+                    Signature {
+                        name: format!("task.{func}__step"),
+                        params: vec![LTy::Ptr, LTy::Ptr],
+                        ret: Some(LTy::I32),
+                    },
+                );
+            }
         }
-        let f = self.reg(LTy::Ptr);
-        self.emit(Inst::FuncAddr {
-            dst: f,
-            name: format!("task.{func}"),
-        });
-        self.rt_do("hb_spawn", &[task, f]);
+        let addr = |l: &mut Self, name: String| {
+            let f = l.reg(LTy::Ptr);
+            l.emit(Inst::FuncAddr { dst: f, name });
+            f
+        };
+        if waits {
+            let new = addr(self, format!("task.{func}__new"));
+            let step = addr(self, format!("task.{func}__step"));
+            self.rt_do("hb_spawn_co", &[task, new, step]);
+        } else if self.opts.coro {
+            let f = addr(self, format!("task.{func}"));
+            self.rt_do("hb_spawn_fn", &[task, f]);
+        } else {
+            let f = addr(self, format!("task.{func}"));
+            self.rt_do("hb_spawn", &[task, f]);
+        }
         Some(task)
     }
 
@@ -2632,7 +2669,7 @@ pub fn lower(hir: &HirModule, opts: &Options) -> Result<LirModule, Error> {
         excl: false,
         borrow_for: 0,
         borrow: false,
-        opts: *opts,
+        opts: opts.clone(),
         hir,
         counter: 0,
         records: HashMap::new(),
@@ -2744,5 +2781,18 @@ pub fn lower(hir: &HirModule, opts: &Options) -> Result<LirModule, Error> {
         single_threaded: !opts.threads,
     };
     crate::opt::run(&mut module);
+    if opts.coro {
+        // LIR names of the procedures that can wait
+        let mut names = std::collections::BTreeSet::new();
+        for n in &opts.blocking {
+            if n == habibi_ir::visit::MAIN_NAME {
+                names.insert("main".to_string());
+            } else {
+                names.insert(format!("fn.{n}"));
+                names.insert(format!("task.{n}"));
+            }
+        }
+        crate::coro::transform(&mut module, &names);
+    }
     Ok(module)
 }

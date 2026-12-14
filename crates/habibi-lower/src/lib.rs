@@ -15,6 +15,7 @@
 //! * user procedures are named `fn.<name>`, task thunks `task.<name>`;
 //! * `Retain`/`Release` are null-safe.
 
+pub mod coro;
 pub mod interp;
 mod lower;
 pub mod opt;

@@ -157,6 +157,51 @@ pub const SPECS: &[Spec] = &[
         "hb_atomic_add",
         true,
     ),
+    s(
+        "atomicLoad",
+        &[IntList, Int],
+        Some(Int),
+        "hb_atomic_load",
+        true,
+    ),
+    s(
+        "atomicStore",
+        &[IntList, Int, Int],
+        None,
+        "hb_atomic_store",
+        true,
+    ),
+    s(
+        "casInt",
+        &[IntList, Int, Int, Int],
+        Some(Bool),
+        "hb_cas_int",
+        true,
+    ),
+    // ---- threads: waiting politely
+    s("sleepMs", &[Int], None, "hb_sleep_ms", false),
+    s("yieldNow", &[], None, "hb_yield", false),
+    s("backoff", &[Int], None, "hb_backoff", false),
+    s("cpuCount", &[], Some(Int), "hb_cpu_count", false),
+    s("qSend", &[IntList], Some(Int), "hb_q_send", false),
+    s("qSendDone", &[IntList, Int], None, "hb_q_send_done", false),
+    s("qRecv", &[IntList], Some(Int), "hb_q_recv", false),
+    s("qRecvDone", &[IntList, Int], None, "hb_q_recv_done", false),
+    s("qClose", &[IntList], None, "hb_q_close", false),
+    s(
+        "futexWait",
+        &[IntList, Int, Int],
+        None,
+        "hb_futex_wait",
+        false,
+    ),
+    s(
+        "futexWake",
+        &[IntList, Int, Int],
+        Some(Int),
+        "hb_futex_wake",
+        false,
+    ),
 ];
 
 /// Overloads of `name` in table order.

@@ -566,10 +566,87 @@ pub unsafe extern "C" fn hb_atomic_add(list: P, i: i64, delta: i64) -> i64 {
         return 0;
     }
     let p = slot(list, i as usize);
-    let v = (*p as i64).wrapping_add(delta);
-    *p = v as usize;
+    let a = &*(p as *const core::sync::atomic::AtomicI64);
+    let v = a
+        .load(core::sync::atomic::Ordering::SeqCst)
+        .wrapping_add(delta);
+    a.store(v, core::sync::atomic::Ordering::SeqCst);
     unlock(&(*list).lock);
     v
+}
+
+/// Compare-and-swap on slot `i` of an `[int]` under the list's lock: true if it held `old`.
+#[no_mangle]
+pub unsafe extern "C" fn hb_cas_int(list: P, i: i64, old: i64, new: i64) -> u8 {
+    if list.is_null() {
+        out_of_bounds(i, 0);
+        return 0;
+    }
+    lock(&(*list).lock);
+    let n = (*list).len;
+    if i < 0 || i as usize >= n {
+        unlock(&(*list).lock);
+        out_of_bounds(i, n);
+        return 0;
+    }
+    let p = slot(list, i as usize);
+    let a = &*(p as *const core::sync::atomic::AtomicI64);
+    let hit = a.load(core::sync::atomic::Ordering::SeqCst) == old;
+    if hit {
+        a.store(new, core::sync::atomic::Ordering::SeqCst);
+    }
+    unlock(&(*list).lock);
+    hit as u8
+}
+
+/// Read slot `i` of an `[int]` under the list's lock.
+#[no_mangle]
+pub unsafe extern "C" fn hb_atomic_load(list: P, i: i64) -> i64 {
+    hb_atomic_add(list, i, 0)
+}
+
+/// Write slot `i` of an `[int]` under the list's lock.
+#[no_mangle]
+pub unsafe extern "C" fn hb_atomic_store(list: P, i: i64, v: i64) {
+    if list.is_null() {
+        out_of_bounds(i, 0);
+        return;
+    }
+    lock(&(*list).lock);
+    let n = (*list).len;
+    if i < 0 || i as usize >= n {
+        unlock(&(*list).lock);
+        out_of_bounds(i, n);
+        return;
+    }
+    (*(slot(list, i as usize) as *const core::sync::atomic::AtomicI64))
+        .store(v, core::sync::atomic::Ordering::SeqCst);
+    unlock(&(*list).lock);
+}
+
+/// Let another thread run.
+#[no_mangle]
+pub extern "C" fn hb_yield() {
+    os::yield_now();
+}
+
+/// Wait a little longer each time `spins` goes up: yield first (cheap, keeps latency low), then
+/// short sleeps, then 1 ms sleeps so a long wait does not burn a core.
+#[no_mangle]
+pub extern "C" fn hb_backoff(spins: i64) {
+    if spins < 64 {
+        os::yield_now();
+    } else if spins < 256 {
+        os::sleep_us(30);
+    } else {
+        os::sleep_us(1000);
+    }
+}
+
+/// Online processors, or 0 when unknown.
+#[no_mangle]
+pub extern "C" fn hb_cpu_count() -> i64 {
+    os::cpu_count()
 }
 
 // --------------------------------------------------------------- files (and more)
@@ -784,6 +861,7 @@ pub unsafe extern "C" fn hb_list_dir(path: P) -> P {
 #[cfg(unix)]
 #[no_mangle]
 pub unsafe extern "C" fn hb_exec(cmd: P) -> i64 {
+    let _blocking = crate::sched::BlockGuard::new();
     sys::fflush(core::ptr::null_mut());
     let st = sys::system(cname(cmd).as_ptr());
     if st == -1 {

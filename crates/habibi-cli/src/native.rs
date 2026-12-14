@@ -63,6 +63,13 @@ pub fn build(
     let cache = habibi_cranelift::Cache::new(cache_dir);
 
     let threads = modules.iter().any(|m| habibi_ir::visit::uses_tasks(m));
+    // Tasks are coroutines on a worker pool unless HABIBI_NO_CO is set (one OS thread per task).
+    let coro = threads && std::env::var_os("HABIBI_NO_CO").is_none();
+    let blocking = if coro {
+        habibi_ir::visit::blocking_funcs(modules)
+    } else {
+        Default::default()
+    };
     let mut opts = habibi_link::LinkOpts::new(link_target, output);
     let mut inputs = Vec::new();
     for hir in modules {
@@ -75,6 +82,12 @@ pub fn build(
         // A different compiler binary may lower or generate code differently.
         keyed.extend_from_slice(compiler_id().as_bytes());
         keyed.extend_from_slice(if threads { b"threads" } else { b"single" });
+        // Which functions are state machines depends on the whole program.
+        keyed.extend_from_slice(if coro { b"coro" } else { b"nocoro" });
+        for n in &blocking {
+            keyed.extend_from_slice(n.as_bytes());
+            keyed.push(0);
+        }
         let key = habibi_cranelift::CacheKey {
             module: &hir.name,
             hir: &keyed,
@@ -82,7 +95,15 @@ pub fn build(
         };
         let object = cache
             .compile_cached(&key, &target, || {
-                habibi_lower::lower(hir, &habibi_lower::Options { relax, threads })
+                habibi_lower::lower(
+                    hir,
+                    &habibi_lower::Options {
+                        relax,
+                        threads,
+                        coro,
+                        blocking: blocking.clone(),
+                    },
+                )
             })
             .map_err(|e| e.0)?;
         if let Some(dump) = std::env::var_os("HABIBI_DUMP_OBJ") {

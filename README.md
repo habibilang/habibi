@@ -38,7 +38,7 @@ Salam, World! Yalla, let's code.
 
 * **Intentions first.** A program with no `niyyah` is rejected. The compiler judges your code, too.
 * **Honest nulls.** `?T` cannot be used until you check it or swear `wallah`. Lie, and you pay the Kaffarah (exit code 86).
-* **Real engineering underneath.** Typed IR, Zakat reference counting with a cycle collector, real threads, a C FFI, incremental builds.
+* **Real engineering underneath.** Typed IR, Zakat reference counting with a cycle collector, stackless tasks on a work-stealing pool, token-level macros, a C FFI, incremental builds.
 * **Short keywords.** `if`, `else`, `for`, `fn`, `try`, `say`. The fun spellings still work. Keywords ignore case.
 * **Funny, not cryptic.** Universal English plus the Islamic and habibi memes everyone knows.
 
@@ -277,7 +277,7 @@ More in [docs/LANGUAGE.md](docs/LANGUAGE.md) and [docs/ARCHITECTURE.md](docs/ARC
 - `eval` evaluates nothing, even with Wasta.
 - Zakat is reference counting plus a cycle collector (runs when the heap grows, and at exit, never while a task runs).
 - Spawned functions may not touch globals (compile error). Records and lists shared between tasks have a lock per slot access, but `c.n += 1` is not atomic. Tawakkul is not a mutex.
-- Tasks use real OS threads (pthreads on Unix, `CreateThread` on Windows).
+- Tasks are stackless coroutines on a work-stealing worker pool (see [docs/CONCURRENCY.md](docs/CONCURRENCY.md)); `HABIBI_NO_CO=1` at build time gives one OS thread per task (pthreads on Unix, `CreateThread` on Windows). Macros are described in [docs/MACROS.md](docs/MACROS.md).
 - Windows is the weakest target: it has been run only under Wine, and file, process and socket builtins raise "not available on this platform yet".
 - C FFI covers scalars, pointers and C strings, including `...` variadics (ints and text only, not on macOS). C structs by value or by pointer are not supported yet.
 - An error in a task you never `Tawakkul` is ignored.
