@@ -35,6 +35,9 @@ mod sys {
         pub fn pthread_cond_signal(c: *mut c_void) -> i32;
         pub fn pthread_cond_destroy(c: *mut c_void) -> i32;
         pub fn clock_gettime(id: i32, ts: *mut [i64; 2]) -> i32;
+        pub fn pthread_attr_init(a: *mut c_void) -> i32;
+        pub fn pthread_attr_setstacksize(a: *mut c_void, n: usize) -> i32;
+        pub fn pthread_attr_destroy(a: *mut c_void) -> i32;
         pub fn pthread_key_create(k: *mut u32, d: *const c_void) -> i32;
         pub fn pthread_getspecific(k: u32) -> *mut c_void;
         pub fn pthread_setspecific(k: u32, v: *const c_void) -> i32;
@@ -106,11 +109,22 @@ pub fn sleep_ms(ms: u64) {
     }
 }
 
+/// `CLOCK_MONOTONIC` is 1 on Linux, 4 on FreeBSD and 6 on macOS.
+#[cfg(unix)]
+#[cfg(target_os = "macos")]
+const CLOCK_MONOTONIC: i32 = 6;
+#[cfg(unix)]
+#[cfg(target_os = "freebsd")]
+const CLOCK_MONOTONIC: i32 = 4;
+#[cfg(unix)]
+#[cfg(not(any(target_os = "macos", target_os = "freebsd")))]
+const CLOCK_MONOTONIC: i32 = 1;
+
 /// Monotonic clock in nanoseconds.
 #[cfg(unix)]
 pub fn mono_ns() -> i64 {
     let mut t = [0i64; 2];
-    unsafe { sys::clock_gettime(1, &mut t) };
+    unsafe { sys::clock_gettime(CLOCK_MONOTONIC, &mut t) };
     t[0] * 1_000_000_000 + t[1]
 }
 
@@ -196,8 +210,25 @@ pub fn thread_spawn(f: extern "C" fn(usize), arg: usize) -> Option<usize> {
             return None;
         }
         s.write(Start { f, arg });
+        // Worker threads run whole programs (`main` is a task), so give them the main thread's
+        // room, not the system default (512 KB on macOS). The memory is only touched when used.
+        let mut attr = [0u64; 16];
+        let a = attr.as_mut_ptr() as *mut c_void;
+        let have_attr = sys::pthread_attr_init(a) == 0;
+        if have_attr {
+            sys::pthread_attr_setstacksize(a, 16 << 20);
+        }
         let mut t = 0usize;
-        if sys::pthread_create(&mut t, core::ptr::null(), trampoline, s as *mut c_void) != 0 {
+        let attr_ptr = if have_attr {
+            a as *const c_void
+        } else {
+            core::ptr::null()
+        };
+        let rc = sys::pthread_create(&mut t, attr_ptr, trampoline, s as *mut c_void);
+        if have_attr {
+            sys::pthread_attr_destroy(a);
+        }
+        if rc != 0 {
             free(s as *mut u8);
             return None;
         }
@@ -336,7 +367,7 @@ pub fn env_get(name: &[u8]) -> Option<&'static [u8]> {
 #[cfg(unix)]
 pub fn monotonic_ticks() -> u64 {
     let mut t = [0i64; 2];
-    unsafe { sys::clock_gettime(1, &mut t) };
+    unsafe { sys::clock_gettime(CLOCK_MONOTONIC, &mut t) };
     let (s, ns) = (t[0], t[1]);
     (s as u64)
         .wrapping_mul(1_000_000_007)

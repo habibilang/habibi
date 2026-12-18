@@ -872,20 +872,21 @@ pub unsafe extern "C" fn hb_co_run_sync(step: StepFn, frame: *mut u8) {
         return;
     }
     ensure_pool();
-    let pk = os::Parker::new();
+    // The worker that finishes `main` touches this parker after `finished` is set, possibly
+    // after we have woken up, so it must outlive this frame: allocate it and never free it.
+    let pk = &*(os::calloc(1, core::mem::size_of::<os::Parker>()) as *const os::Parker);
     pk.init();
     let t = co_alloc();
     (*t).kind = K_MAIN;
     (*t).step = Some(step);
     (*t).frame = frame;
-    (*t).parker = &pk;
+    (*t).parker = pk;
     (*t).st.store(SCHED, Relaxed);
     enqueue(t);
     while (*t).finished.load(Acquire) == 0 {
         pk.park(-1);
     }
-    pk.destroy();
-    co_free(t);
+    // `t` is leaked for the same reason (a few bytes, once per run).
 }
 
 // ------------------------------------------------------------------ futex

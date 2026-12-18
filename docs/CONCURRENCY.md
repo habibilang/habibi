@@ -86,5 +86,10 @@ hand-written runtime channel would be.
   plain (non-waiting) function called from a task, runs to its end on its worker.
 * A coroutine runs on any worker, so thread-local assumptions in `Ajnabi` C code do not hold.
 * Blocking `Ajnabi` C calls are not tracked, so they block their worker without a substitute.
-* Windows polls instead of using a condition variable and has only been compiled by CI/Wine.
+* **Windows builds keep one OS thread per task** (set `HABIBI_CO=1` at build time to try the pool
+  there). The pool hung under Wine in CI and could not be debugged without a Windows target, so
+  it is off by default until a log shows why. It also polls with `Sleep` instead of a condition
+  variable.
+* macOS and FreeBSD use the pool; the monotonic clock id differs per system (1, 6, 4) and worker
+  threads get a 16 MB stack because the macOS default is 512 KB.
 * `HABIBI_NO_CO=1` (at build time) keeps the old thread-per-task model; the tests compare both.

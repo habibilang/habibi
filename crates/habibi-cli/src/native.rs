@@ -64,7 +64,10 @@ pub fn build(
 
     let threads = modules.iter().any(|m| habibi_ir::visit::uses_tasks(m));
     // Tasks are coroutines on a worker pool unless HABIBI_NO_CO is set (one OS thread per task).
-    let coro = threads && std::env::var_os("HABIBI_NO_CO").is_none();
+    // Windows keeps one OS thread per task until the coroutine pool has been verified there
+    // (HABIBI_CO=1 turns it on to experiment).
+    let coro_default = os != "windows" || std::env::var_os("HABIBI_CO").is_some();
+    let coro = threads && coro_default && std::env::var_os("HABIBI_NO_CO").is_none();
     let blocking = if coro {
         habibi_ir::visit::blocking_funcs(modules)
     } else {
